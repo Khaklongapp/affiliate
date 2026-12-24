@@ -10,3 +10,7 @@ dialog{width:min(580px,95vw);max-height:90vh}dialog::backdrop{background:#142435
 .station b{font-size:18px}.station a{margin-left:auto}.station a,.vault a{color:#085a67;font-weight:600}
 .station button{font-size:14px;padding:8px 13px}.vault input[type=checkbox]{display:inline-block;vertical-align:middle;width:18px}
 .station small{color:#164943}.vault p{font-size:14px}.station small:empty{display:none}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0;color:#516878;font-size:14px}
+.tools input,.tools select{font:inherit;border:1px solid #c7d7df;border-radius:9px;padding:9px 12px;color:#14394a;background:#fff}
+.tools input{width:min(320px,100%)}.tools button{margin-left:auto;color:#0b6059;background:#ecf6f4;font-size:14px}
+@media(max-width:600px){section,dialog{padding:14px}main{padding:12px 8px}.station a,.tools button{margin-left:0}header{gap:10px}.tools input{width:100%}}
