@@ -1,0 +1,178 @@
+const el=id=>document.getElementById(id);
+const fields=['tiktok','shopee','name','variant','brief'];
+const rows=[];
+let db,selected,previewUrl;
+const open=indexedDB.open('khaklong-video-1',1);
+open.onupgradeneeded=()=>open.result.createObjectStore('products',{keyPath:'id'});
+open.onerror=()=>el('info').textContent='เปิดฐานข้อมูลไม่ได้ กรุณาตรวจสิทธิ์พื้นที่จัดเก็บ';
+open.onsuccess=()=>{
+ db=open.result;
+ db.transaction('products').objectStore('products').getAll().onsuccess=e=>{
+  rows.push(...e.target.result.sort((a,b)=>a.number-b.number));
+  if(!rows.length)add(30);
+  render();
+ };
+};
+function save(row){
+ const transaction=db.transaction('products','readwrite');
+ transaction.objectStore('products').put(row);
+ transaction.oncomplete=()=>el('saved').textContent='บันทึกแล้วในเบราว์เซอร์เครื่องนี้';
+ transaction.onabort=()=>el('saved').textContent='บันทึกไม่ได้ ตรวจพื้นที่จัดเก็บ';
+}
+function add(count){
+ for(let i=0;i<count;i++){
+  const row={number:rows.length+1,id:crypto.randomUUID(),version:0,revision:0};
+  rows.push(row);save(row);
+ }
+}
+function valid(link,domain){
+ try{
+  const u=new URL(link);
+  return u.protocol==='https:'&&u.pathname.length>1&&(u.hostname===domain||u.hostname.endsWith('.'+domain));
+ }catch{return false}
+}
+function check(row){
+ if(!row.image)return 'รอรูป';
+ if(row.width<480||row.height<480)return 'รูปเล็ก · ตรวจซ้ำ';
+ if(rows.some(x=>x!==row&&x.hash===row.hash))return 'รูปซ้ำ · ตรวจซ้ำ';
+ if(!valid(row.tiktok,'tiktok.com'))return 'รอลิงก์ TikTok';
+ if(!valid(row.shopee,'shopee.co.th')&&!valid(row.shopee,'shope.ee'))return 'รอลิงก์ Shopee';
+ return row.showcase?'พร้อมผลิต':'รอ Showcase';
+}
+function refresh(){
+ let ready=0;
+ rows.forEach((row,i)=>{
+  const cells=el('list').rows[i].cells;
+  const box=cells[7].firstChild;
+  box.disabled=!valid(row.tiktok,'tiktok.com');
+  box.checked=!!row.showcase;
+  const status=check(row);
+  if(status==='พร้อมผลิต')ready++;
+  cells[8].textContent=status;
+  cells[8].className=status==='พร้อมผลิต'?'ready':'';
+  cells[9].firstChild.textContent=row.status||'เปิดงาน';
+ });
+ el('count').textContent=ready+' พร้อมผลิต / '+rows.length+' แถว';
+}
+function update(row,key,value){
+ if(row[key]!==value&&['tiktok','shopee','variant'].includes(key))row.showcase=false;
+ row[key]=value;
+}
+async function picture(row,file,cell){
+ if(!file)return;
+ try{
+  const bitmap=await createImageBitmap(file);
+  const hash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+  Object.assign(row,{width:bitmap.width,height:bitmap.height,image:file,hash:Array.from(new Uint8Array(hash)).join('-')});
+  bitmap.close();
+  save(row);render();
+  el('info').textContent='แถว '+row.number+' · '+row.width+' × '+row.height+' px';
+ }catch{el('info').textContent='เปิดรูปไม่ได้ ลองใช้ JPG, PNG หรือ WebP'}
+}
+const thumbnails=[];
+function render(){
+ thumbnails.forEach(url=>URL.revokeObjectURL(url));
+ thumbnails.length=0;
+ el('list').replaceChildren();
+ rows.forEach((row,i)=>{
+  const tr=el('list').insertRow();
+  tr.insertCell().textContent=row.number;
+  fields.forEach((field,j)=>{
+   const input=document.createElement('input');
+   input.value=row[field]||'';
+   input.setAttribute('aria-label',field+' '+row.number);
+   input.oninput=()=>{update(row,field,input.value.trim());save(row);refresh()};
+   input.onkeydown=e=>{if(e.key==='Enter')el('list').rows[i+1]?.cells[j+1].firstChild.focus()};
+   input.onpaste=e=>{
+    const text=e.clipboardData.getData('text/plain').trimEnd();
+    if(!/[\n\t]/.test(text))return;
+    e.preventDefault();
+    const lines=text.split(/\r?\n/);
+    if(lines.length+i>rows.length)add(lines.length+i-rows.length);
+    lines.forEach((line,k)=>{
+     line.split('\t').forEach((v,n)=>{if(fields[j+n])update(rows[i+k],fields[j+n],v.trim())});
+     save(rows[i+k]);
+    });
+    render();
+   };
+   tr.insertCell().append(input);
+  });
+  const cell=tr.insertCell();
+  cell.tabIndex=0;cell.className='picture';
+  cell.onclick=()=>cell.focus();
+  if(row.image){
+   const img=new Image();
+   img.src=URL.createObjectURL(row.image);thumbnails.push(img.src);
+   img.alt='รูป '+row.number;
+   img.onclick=event=>{event.stopPropagation();el('full').src=img.src;el('view').showModal()};
+   cell.append(img,document.createElement('br'));
+  }
+  const attach=document.createElement('button');
+  attach.textContent=row.image?'เปลี่ยนรูป':'แนบรูป';
+  attach.onclick=()=>{
+   const file=document.createElement('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';
+   file.onchange=()=>picture(row,file.files[0],cell);file.click();
+  };
+  cell.append(attach);
+  tr.addEventListener('paste',event=>{
+   const file=Array.from(event.clipboardData.files).find(x=>x.type.startsWith('image/'));
+   if(file){event.preventDefault();event.stopPropagation();picture(row,file,cell)}
+  },true);
+  const box=document.createElement('input');box.type='checkbox';
+  box.setAttribute('aria-label','ยืนยัน Showcase '+row.number);
+  box.onchange=()=>{row.showcase=box.checked;save(row);refresh()};
+  tr.insertCell().append(box);
+  tr.insertCell();
+  const button=document.createElement('button');
+  button.onclick=()=>{
+   selected=row.id;
+   el('merge').reset();el('file').value='';el('reason').value='';el('render-info').textContent='';
+   show(row);el('studio').showModal();
+  };
+  tr.insertCell().append(button);
+ });
+ refresh();
+}
+el('add').onclick=()=>{add(10);render();el('list').rows[rows.length-10].cells[1].firstChild.focus()};
+el('close').onclick=()=>el('studio').close();
+function show(row){
+ if(previewUrl)URL.revokeObjectURL(previewUrl);
+ el('title').textContent=row.name||'สินค้า '+row.number;
+ el('detail').textContent=[row.variant,row.brief,check(row)].filter(Boolean).join(' · ');
+ el('preview').replaceChildren();
+ el('download').hidden=!row.clip;
+ if(row.clip){
+  const video=document.createElement('video');
+  previewUrl=URL.createObjectURL(row.clip);
+  video.src=previewUrl;video.controls=true;video.playsInline=true;
+  el('preview').append(video);
+  el('download').href=previewUrl;
+  el('download').download='khaklong-'+row.number+'-v'+row.version+(row.clip.type.includes('mp4')?'.mp4':'.webm');
+ }
+ el('status').textContent=row.clip?'v'+row.version+' · '+row.status+' '+(row.note||''):'รอคลิป';
+ el('actions').hidden=el('reason').hidden=row.status!=='รอตรวจ';
+}
+async function commit(row,path,blob,revision){
+ if(row.revision!==revision)throw Error('เวอร์ชันเปลี่ยนแล้ว');
+ Object.assign(row,{clip:blob,version:row.version+1,status:'รอตรวจ',note:'',revision:revision+1});
+ save(row);refresh();if(selected===row.id)show(row);
+}
+el('file').onchange=e=>{
+ const row=rows.find(x=>x.id===selected);
+ if(e.target.files[0])commit(row,'upload',e.target.files[0],row.revision);
+};
+function review(status){
+ const row=rows.find(x=>x.id===selected);
+ const note=el('reason').value.trim();
+ if(status==='ต้องแก้'&&!note){el('reason').focus();el('status').textContent='ระบุจุดที่ต้องการแก้';return}
+ if(row.status!=='รอตรวจ')return;
+ Object.assign(row,{status,note,revision:row.revision+1});
+ save(row);show(row);refresh();
+}
+el('approve').onclick=()=>review('ผ่าน');
+el('reject').onclick=()=>review('ต้องแก้');
+for(const n of [1,2]){
+ const section=document.createElement('div');
+ section.innerHTML='<label>ฉากที่ '+n+'<input id="clip'+n+'" type="file" accept="video/*" required></label><label>เริ่มที่วินาที<input type="number" id="offset'+n+'" value="0" min="0" step=".1" required></label><label>ใช้กี่วินาที<input type="number" id="seconds'+n+'" value="10" min="1" step=".1" required></label>';
+ el('parts').append(section);
+}
