@@ -140,7 +140,7 @@ function show(row){window.displayArchive?.(row);
  el('title').textContent=row.name||'สินค้า '+row.number;
  el('detail').textContent=[row.variant,row.brief,check(row)].filter(Boolean).join(' · ');
  el('preview').replaceChildren();
- el('download').hidden=!row.clip;
+ coverButton.hidden=el('download').hidden=!row.clip;
  if(row.clip){
   const video=document.createElement('video');
   previewUrl=URL.createObjectURL(row.clip);
@@ -175,5 +175,25 @@ for(const n of [1,2]){
  const section=document.createElement('div');
  section.innerHTML='<label>ฉากที่ '+n+'<input id="clip'+n+'" type="file" accept="video/*" required></label><label>เริ่มที่วินาที<input type="number" id="offset'+n+'" value="0" min="0" step=".1" required></label><label>ใช้กี่วินาที<input type="number" id="seconds'+n+'" value="10" min="1" step=".1" required></label>';
  el('parts').append(section);
+}
+
+const coverButton=document.createElement('button')
+coverButton.textContent='บันทึกเฟรมนี้เป็นปก JPG'
+coverButton.style.margin='8px'
+el('download').after(coverButton)
+coverButton.onclick=()=>{
+ const video=el('preview').querySelector('video')
+ if(!video?.videoWidth||video.readyState<2){el('status').textContent='รอคลิปโหลดก่อนบันทึกปก';return}
+ video.pause()
+ const c=document.createElement('canvas')
+ c.width=video.videoWidth;c.height=video.videoHeight
+ c.getContext('2d').drawImage(video,0,0)
+ const name=el('download').download.replace(/\.[^.]+$/,'-cover.jpg')
+ c.toBlob(b=>{
+ if(!b)return
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(b);a.download=name;a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ },'image/jpeg',.95)
 }
 
