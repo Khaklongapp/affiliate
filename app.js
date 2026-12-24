@@ -135,7 +135,7 @@ function render(){
 }
 el('add').onclick=()=>{add(10);render();el('list').rows[rows.length-10].cells[1].firstChild.focus()};
 el('close').onclick=()=>el('studio').close();
-function show(row){
+function show(row){window.displayArchive?.(row);
  if(previewUrl)URL.revokeObjectURL(previewUrl);
  el('title').textContent=row.name||'สินค้า '+row.number;
  el('detail').textContent=[row.variant,row.brief,check(row)].filter(Boolean).join(' · ');
@@ -176,3 +176,4 @@ for(const n of [1,2]){
  section.innerHTML='<label>ฉากที่ '+n+'<input id="clip'+n+'" type="file" accept="video/*" required></label><label>เริ่มที่วินาที<input type="number" id="offset'+n+'" value="0" min="0" step=".1" required></label><label>ใช้กี่วินาที<input type="number" id="seconds'+n+'" value="10" min="1" step=".1" required></label>';
  el('parts').append(section);
 }
+

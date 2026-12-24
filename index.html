@@ -2,7 +2,7 @@
 <html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KhaKlong · สตูดิโอสินค้า</title><link rel="stylesheet" href="styles.css">
 <header><strong><i>▶</i> KhaKlong</strong><span>สตูดิโอคลิปสินค้า</span><small id="saved">บันทึกในเบราว์เซอร์เครื่องนี้</small></header>
-<main><section><div class="bar"><h1>ตารางสินค้า</h1><span id="count"></span><button id="add">＋ เพิ่ม 10 แถว</button></div>
+<main><div id="station"></div><section><div class="bar"><h1>ตารางสินค้า</h1><span id="count"></span><button id="add">＋ เพิ่ม 10 แถว</button></div>
 <p>วางลิงก์จากชีตได้หลายแถว · คลิกช่องรูปแล้วกด Ctrl+V · ยืนยัน Showcase หลังเพิ่มสินค้าบน TikTok แล้ว</p>
 <div class="scroll"><table><thead><tr><th>#</th><th>ลิงก์ TikTok</th><th>ลิงก์ Shopee</th><th>ชื่อสินค้า</th><th>สี / รุ่น</th><th>หมายเหตุ</th><th>รูปสินค้า</th><th>Showcase</th><th>ตรวจรูป</th><th>คลิป</th></tr></thead><tbody id="list"></tbody></table></div>
 <p id="info" role="status"></p></section>
@@ -10,9 +10,10 @@
 <div id="preview"></div><a id="download" hidden>ดาวน์โหลดคลิป</a>
 <p id="status"></p><textarea id="reason" placeholder="ระบุจุดที่ต้องแก้" aria-label="รายละเอียดผลตรวจ"></textarea>
 <div id="actions"><button id="approve">ผ่าน</button> <button id="reject">ส่งแก้</button></div>
-<hr><label>แนบคลิปสำเร็จรูป<input id="file" type="file" accept="video/*"></label>
+<div id="vault"></div><hr><label>แนบคลิปสำเร็จรูป<input id="file" type="file" accept="video/*"></label>
 <form id="merge"><h2>รวมคลิปแนวตั้ง</h2><div id="parts"></div>
 <label>เสียงพากย์เพิ่มเติม<input type="file" id="voice" accept="audio/*"></label>
 <button id="render">รวมคลิปและส่งตรวจ</button><p id="render-info" role="status"></p></form></dialog>
 <dialog id="view"><button onclick="this.parentNode.close()">ปิด</button><img id="full" alt="รูปสินค้า"></dialog>
-</main><script src="app.js"></script><script src="merge.js"></script></html>
+</main><script src="app.js"></script><script src="merge.js"></script><script src="station.js"></script></html>
+
