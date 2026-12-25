@@ -6,7 +6,7 @@ async function speaker(){
  const msg=el('sampleStatus'),player=el('listen'),save=el('saveVoice'),clear=el('clearVoice'),file=el('sample')
  let payload=null
  const show=x=>{
-  el('selectedVoice').textContent=x.audio?'ตัวอย่างที่ใช้อยู่ · '+x.filename:'ใช้เสียงมาตรฐาน Google TTS'
+  el('selectedVoice').textContent=x.audio?'ตัวอย่างที่ใช้อยู่ · '+x.filename:'ยังไม่มีตัวอย่าง กรุณาเลือกเสียงก่อนเริ่มงาน'
   player.hidden=clear.hidden=!x.audio
   if(x.audio)player.src='data:'+x.mime+';base64,'+x.audio
   else player.removeAttribute('src')
@@ -36,14 +36,14 @@ async function speaker(){
   finally{file.disabled=false}
  }
  save.onclick=()=>update('speaker_save')
- clear.onclick=()=>{if(confirm('ลบตัวอย่างเสียงที่ใช้อยู่หรือไม่'))update('speaker_clear')}
+ clear.onclick=()=>{if(confirm('ลบตัวอย่างหรือไม่ งานที่ต้องสร้างเสียงใหม่จะหยุดรอตรวจจนกว่าจะตั้งเสียงและเริ่มงานใหม่'))update('speaker_clear')}
  el('speaker').hidden=false;await update('speaker')
 }
 speaker()
 let filename='SKILL.md'
 function mode(){
  const s=el('body').value
- if(/^name: shopee-video-th\s*$/m.test(s)&&s.includes('## บท 20 วินาที')){el('mode').textContent='ส่งรูป ชื่อ รุ่น และหมายเหตุให้ Meta AI ผ่าน Chrome · 2 ฉาก × 10 วินาที · พากย์ไทยผ่าน gTTS พร้อมซับและปกจากเฟรมแรก · กำหนดบทในหมายเหตุด้วย บทพากย์: ข้อความ 5 ช่วง คั่นด้วย |';return true}
+ if(/^name: shopee-video-th\s*$/m.test(s)&&s.includes('## บท 20 วินาที')){el('mode').textContent='ส่งรูป ชื่อ รุ่น และหมายเหตุให้ Meta AI ผ่าน Chrome · 2 ฉาก × 10 วินาที · พากย์ไทยบนเครื่องด้วย VoxCPM2 พร้อมซับและปกจากเฟรมแรก · กำหนดบทในหมายเหตุด้วย บทพากย์: ข้อความ 5 ช่วง คั่นด้วย |';return true}
  const photo=/^engine:[ \t]*photo-video[ \t]*\r?$/mi.test(s)
  const duration=Number(s.match(/^seconds:\s*(\d+)\s*$/mi)?.[1]||16)
  el('mode').textContent=photo?'สร้างคลิปจากรูป · '+duration+' วินาที · ไม่มีเสียง':'เตรียมคำสั่งสำหรับ AI · ยังไม่สร้างคลิป'

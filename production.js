@@ -2,7 +2,7 @@ const prodRPC=(op,payload={})=>teamRPC(op,payload,undefined,'production')
 const states=new Map(),starting=new Set()
 function statusFor(job){
  if(job?.state?.startsWith('fix_'))return ({fix_queue:'เข้าคิวแก้แล้ว',fix_prep:'กำลังเตรียมแก้',fix_ready:'รอสร้างคลิปใหม่',fix_edit:'รอรวมงานแก้',fix_render:'กำลังรวมงานแก้',fix_check:'ตรวจงานแก้บนคอม'})[job.state]||'กำลังแก้'
- if(job?.state==='voicing')return 'กำลังพากย์เสียง'
+ if(job?.state==='voicing')return 'กำลังพากย์ด้วย VoxCPM2'
  if(job?.state==='voice_check')return 'ตรวจบทและเสียงบนคอม'
  if(job?.state?.startsWith('meta'))return ({meta_ready:'รอ Meta AI',meta1:'Meta AI · ฉาก 1/2',meta2:'Meta AI · ฉาก 2/2',meta_check:'ตรวจ Meta AI บนคอม',meta_draft:'รอพากย์เสียง'})[job.state]||'ตรวจสถานะ'
  if(!job)return 'เปิดงาน'
