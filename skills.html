@@ -3,6 +3,7 @@
 <style>main{max-width:790px;margin:auto}section{margin-bottom:16px}section p{line-height:1.7}textarea{font:15px/1.6 system-ui;min-height:230px}input{width:100%;padding:16px;background:#edf7f5;border:1px dashed #68a69b;border-radius:10px}main a{color:#006c61}#result{color:#086357}summary{cursor:pointer}pre{white-space:pre-wrap}</style></head>
 <body class="locked"><header><strong>▶ GadgetVideo</strong></header>
 <main><p><a href="/">กลับตารางสินค้า</a>　<a href="/mobile.html">ตรวจงานมือถือ</a></p>
+<section id="posterExample" hidden><h2>หน้าปกสินค้า</h2><div style="display:flex;flex-wrap:wrap;gap:20px;align-items:center"><img id="posterImage" alt="ตัวอย่างปกเครื่องซักผ้ามินิ" style="width:min(220px,100%);border-radius:12px;margin:auto"><div style="flex:1 1 230px"><strong>โปสเตอร์สินค้า · 9:16</strong><p>ชื่อสินค้าตัวทอง มีมิติและเงาบาง ๆ<br>จุดเด่นสั้น ๆ สีครีม ใต้ชื่อสินค้า<br>ฉากหลังเป็นสถานที่ใช้งานจริง</p><p>เครื่องซักผ้ามินิ • แยกถังซักและถังปั่น • ห้องซักผ้า</p><p>กำหนดที่ “ข้อมูลปก” ตอนลงสินค้า หากเว้นว่าง ระบบจะใช้ชื่อ รุ่น และฉากจากคลิปเท่าที่มี ปกอัตโนมัติใช้เฟรมจากคลิป จึงอาจต่างจากภาพตัวอย่างที่สร้างแยก</p></div></div></section>
 <section id="speaker" hidden><h2>เสียงพากย์ · VoxCPM2</h2><p id="selectedVoice"></p><audio id="listen" controls style="width:100%"></audio>
 <p>ใช้เสียงพูดคนเดียว 3–60 วินาที ไม่มีเพลง ระบบใช้ช่วงต้นไม่เกิน 6 วินาทีเพื่อพากย์ทั้งบทบนเครื่องผลิต สำหรับไฟล์ Dream ต้นฉบับ ระบบใช้ตัวอย่างที่ทำความสะอาดแล้วจากชุดเดิม</p>
 <label for="sample">เลือกไฟล์ M4A, MP3 หรือ WAV ไม่เกิน 4 MB</label>
@@ -15,5 +16,5 @@
 <details><summary>รูปแบบที่เครื่องผลิตอ่านได้</summary><p>แทนชื่อสินค้า สีหรือรุ่น และหมายเหตุด้วย {{name}} {{variant}} {{brief}} ตามลำดับ ข้อความทั่วไปใช้เตรียมคำสั่งสำหรับ AI เท่านั้น ยังไม่ส่งให้ Meta AI</p><p>หากต้องการสร้างวิดีโอจากรูปพร้อมปกโดยใช้ FFmpeg ให้ใส่สองบรรทัดนี้ ปรับความยาวได้ 3–60 วินาที คลิปนี้ไม่มีเสียงพากย์</p><pre>engine: photo-video
 seconds: 16</pre></details>
 <p id="mode"></p><button>บันทึกและเปิดใช้ Skill</button></form><p id="result" role="status"></p></section></main>
-<script src="team.js?v=vox1"></script></body></html>
+<script src="team.js?v=poster1"></script></body></html>
 

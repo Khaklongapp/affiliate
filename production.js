@@ -28,7 +28,7 @@ async function startJob(row){
  if(job?.state==='running'){msg.textContent='งานนี้กำลังผลิตอยู่';return}
  starting.add(row.id);refresh()
  try{
- const data=Object.fromEntries(['id','number',...fields,'showcase'].map(k=>[k,row[k]]))
+ const data=Object.fromEntries(['id','number',...fields,'coverName','coverFeature','coverPlace','showcase'].map(k=>[k,row[k]]))
  const j=await prodRPC('start',{data,photo:await asPhoto(row.image)})
  states.set(row.id,j)
  msg.textContent='แถว '+row.number+' · '+statusFor(j)+(!j.photo&&!j.capture?' · แนบรูปเพื่อเริ่มต่อ':'')+(!j.guide?' · งานจะเริ่มเมื่อ Admin อัปโหลด Skill':'')

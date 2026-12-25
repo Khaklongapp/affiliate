@@ -98,7 +98,20 @@ function render(){
     });
     render();
    };
-   tr.insertCell().append(input);
+   const td=tr.insertCell();td.append(input)
+   if(field==='brief'){
+    const b=document.createElement('button')
+    b.type='button';b.className='manual';b.textContent=(row.coverName||row.coverFeature||row.coverPlace)?'แก้ข้อมูลปก':'ข้อมูลปก'
+    b.onclick=()=>{
+     const d=document.createElement('dialog')
+     d.innerHTML='<form method="dialog"><h2>ข้อมูลปก</h2><p>เว้นว่างเพื่อใช้ข้อมูลสินค้าและฉากในคลิป</p><label>ชื่อบนปก<input name="coverName" maxlength="48" placeholder="เครื่องซักผ้ามินิ"></label><label>จุดเด่น<input name="coverFeature" maxlength="60" placeholder="แยกถังซักและถังปั่น"></label><label>สถานที่<input name="coverPlace" maxlength="80" placeholder="ห้องซักผ้า"></label><p><button value="save">บันทึก</button> <button value="cancel" class="manual">ยกเลิก</button></p></form>'
+     const f=d.querySelector('form')
+     for(const e of f.querySelectorAll('input'))e.value=row[e.name]||''
+     d.onclose=()=>{if(d.returnValue==='save'){Object.assign(row,Object.fromEntries(new FormData(f)));save(row);render()}d.remove()}
+     document.body.append(d);d.showModal()
+    }
+    td.append(b)
+   }
   });
   const cell=tr.insertCell();
   cell.tabIndex=0;cell.className='picture';

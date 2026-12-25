@@ -40,10 +40,12 @@ async function speaker(){
  el('speaker').hidden=false;await update('speaker')
 }
 speaker()
+el('posterExample').hidden=false
+rpc('poster_sample',{}).then(x=>{el('posterImage').src='data:image/jpeg;base64,'+x.jpeg}).catch(()=>{el('posterImage').hidden=true})
 let filename='SKILL.md'
 function mode(){
  const s=el('body').value
- if(/^name: shopee-video-th\s*$/m.test(s)&&s.includes('## บท 20 วินาที')){el('mode').textContent='ส่งรูป ชื่อ รุ่น และหมายเหตุให้ Meta AI ผ่าน Chrome · 2 ฉาก × 10 วินาที · พากย์ไทยบนเครื่องด้วย VoxCPM2 พร้อมซับและปกจากเฟรมแรก · กำหนดบทในหมายเหตุด้วย บทพากย์: ข้อความ 5 ช่วง คั่นด้วย |';return true}
+ if(/^name: shopee-video-th\s*$/m.test(s)&&s.includes('## บท 20 วินาที')){el('mode').textContent='ส่งรูป ชื่อ รุ่น และหมายเหตุให้ Meta AI ผ่าน Chrome · 2 ฉาก × 10 วินาที · พากย์ไทยบนเครื่องด้วย VoxCPM2 พร้อมซับและปกแนวโปสเตอร์ · กำหนดบทในหมายเหตุด้วย บทพากย์: ข้อความ 5 ช่วง คั่นด้วย |';return true}
  const photo=/^engine:[ \t]*photo-video[ \t]*\r?$/mi.test(s)
  const duration=Number(s.match(/^seconds:\s*(\d+)\s*$/mi)?.[1]||16)
  el('mode').textContent=photo?'สร้างคลิปจากรูป · '+duration+' วินาที · ไม่มีเสียง':'เตรียมคำสั่งสำหรับ AI · ยังไม่สร้างคลิป'
