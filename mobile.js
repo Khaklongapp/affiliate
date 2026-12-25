@@ -15,6 +15,7 @@ function draw(){
  const btn=node('button',x.data.name||'สินค้า '+x.data.number)
  btn.append(node('small',[x.data.variant,x.version?'v'+x.version:'',new Date(x.changed).toLocaleString('th-TH')].filter(Boolean).join(' · ')))
  if(x.delivery)btn.append(node('b',x.delivery.tiktok==='android'?'ส่งไฟล์ไป Android แล้ว · รอโพสต์':x.delivery.tiktok==='local'?'รอเชื่อม Android':'เข้าคิวโพสต์แล้ว'))
+ if(x.delivery?.shopee==='resolution')btn.append(node('p','Shopee · กรุณาตรวจความละเอียดอย่างน้อย 540p'))
  if(x.verdict?.note)btn.append(node('small',x.verdict.note))
  btn.onclick=()=>openJob(x);el('jobs').append(btn)
  }
