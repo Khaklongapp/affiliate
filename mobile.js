@@ -32,6 +32,7 @@ async function openJob(x){
  d.onclose=()=>{urls.forEach(URL.revokeObjectURL);d.replaceChildren()}
  d.replaceChildren(close,node('h2',x.data.name||'ตรวจงาน'),node('p',[x.data.variant,x.data.brief,x.verdict?.note].filter(Boolean).join(' · ')))
  d.showModal()
+ if(x.delivery?.tiktok==='android'){const loc=node('p','ตำแหน่งไฟล์ในมือถือ · Movies/GadgetVideo/'+x.job);loc.style.overflowWrap='anywhere';d.append(loc)}
  const form=node('form',''),msg=node('p','กำลังรับไฟล์…')
  d.append(form,msg)
  const can=canReview&&x.state==='pending'
