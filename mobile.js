@@ -1,0 +1,101 @@
+const el=id=>document.getElementById(id), notice=t=>el('notice').textContent=t
+const names={pending:'รอตรวจ',revise:'ส่งแก้',approved:'อนุมัติแล้ว',product:'สินค้า'}
+if(teamUser.level==='admin')names.add='＋ เพิ่มสินค้า'
+let tab='pending',items=[],deep=new URLSearchParams(location.search).get('job')
+function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+function draw(){
+ el('tabs').replaceChildren();el('jobs').replaceChildren();el('new').hidden=tab!=='add'
+ for(const [k,title] of Object.entries(names)){
+ const list=items.filter(i=>i.state===k)
+ const b=node('button',title+(k==='add'?'':' '+list.length));b.className=k===tab?'active':''
+ b.onclick=()=>{tab=k;draw()};el('tabs').append(b)
+ if(tab!==k||k==='add')continue
+ if(!list.length)el('jobs').append(node('p','ยังไม่มีรายการในหมวดนี้'))
+ for(const x of list){
+ const btn=node('button',x.data.name||'สินค้า '+x.data.number)
+ btn.append(node('small',[x.data.variant,x.version?'v'+x.version:'',new Date(x.changed).toLocaleString('th-TH')].filter(Boolean).join(' · ')))
+ if(x.delivery)btn.append(node('b',x.delivery.tiktok==='android'?'ส่งไฟล์ไป Android แล้ว · รอโพสต์':x.delivery.tiktok==='local'?'รอเชื่อม Android':'เข้าคิวโพสต์แล้ว'))
+ if(x.verdict?.note)btn.append(node('small',x.verdict.note))
+ btn.onclick=()=>openJob(x);el('jobs').append(btn)
+ }
+ }
+}
+async function reload(){
+ try{items=await mobileRPC('queue');draw()
+ const found=items.find(x=>x.job===deep)
+ if(found){deep=null;history.replaceState(null,'','/mobile.html');openJob(found)}
+ }catch{notice('โหลดคิวไม่สำเร็จ โปรดตรวจอินเทอร์เน็ต')}
+}
+async function openJob(x){
+ const d=el('review'),urls=[],close=node('button','ปิด')
+ close.onclick=()=>d.close();close.className='exit'
+ d.onclose=()=>{urls.forEach(URL.revokeObjectURL);d.replaceChildren()}
+ d.replaceChildren(close,node('h2',x.data.name||'ตรวจงาน'),node('p',[x.data.variant,x.data.brief,x.verdict?.note].filter(Boolean).join(' · ')))
+ d.showModal()
+ const form=node('form',''),msg=node('p','กำลังรับไฟล์…')
+ d.append(form,msg)
+ const can=canReview&&x.state==='pending'
+ try{
+ for(const [kind,title] of Object.entries(x.state==='product'?{image:'รูปสินค้า'}:{clip:'คลิป',cover:'รูปปก',voice:'เสียงพากย์'})){
+ form.append(node('h3',title))
+ if(x.parts[kind]){
+ const file=await readMedia(x.job,kind,x.parts[kind])
+ if(!form.isConnected)return
+ const src=URL.createObjectURL(file);urls.push(src)
+ const media=node(kind==='clip'?'video':kind==='voice'?'audio':'img','')
+ media.src=src;media.controls=true;media.playsInline=true;media.onerror=()=>{msg.textContent='เครื่องนี้เปิดไฟล์ไม่ได้ กรุณาตรวจบนคอม'}
+ form.append(media)
+ }else form.append(node('p','ฟังจากเสียงที่รวมอยู่ในคลิปด้านบน'))
+ if(can){
+ const select=node('select','');select.name=kind;select.required=true
+ select.append(new Option('เลือกผลตรวจ'+title,''),new Option('ผ่าน','yes'),new Option('ส่งแก้','no'));form.append(select)
+ }else if(x.verdict)form.append(node('p',x.verdict[kind]==='yes'?'ผ่าน':'ส่งแก้'))
+ }
+ msg.textContent=''
+ if(!can)return
+ const note=node('textarea','');note.placeholder='หมายเหตุ · ระบุจุดแก้เมื่อไม่ผ่าน';note.maxLength=1500;note.name='note'
+ const send=node('button','บันทึกผลตรวจ')
+ form.append(note,node('p','เมื่อผ่านครบทั้ง 3 รายการ ระบบจะส่งเข้าคิวโพสต์ Shopee และ TikTok'),send)
+ form.onsubmit=async e=>{
+ e.preventDefault();const data=Object.fromEntries(new FormData(form))
+ if([data.clip,data.cover,data.voice].includes('no')&&!note.value.trim()){msg.textContent='กรุณาระบุจุดที่ต้องแก้';return}
+ send.disabled=true
+ try{const r=await mobileRPC('decide',{job:x.job,version:x.version,...data});d.close();notice(r.status==='ผ่าน'?'ส่งเข้าคิวโพสต์แล้ว · ยังไม่ได้เผยแพร่':'ส่งกลับให้แก้ไขแล้ว');await reload()}
+ catch{msg.textContent='บันทึกไม่ได้ กรุณาปิดแล้วตรวจเวอร์ชันล่าสุด';send.disabled=false}
+ }
+ }catch{msg.textContent='เปิดไฟล์ไม่ได้ กรุณาลองใหม่'}
+}
+const form=el('new').querySelector('form')
+form.onsubmit=async e=>{
+ e.preventDefault()
+ const b=form.querySelector('button');b.disabled=true
+ try{
+ const data=Object.fromEntries(new FormData(form)),file=data.image;delete data.image
+ function valid(value,domain){const u=new URL(value);return u.protocol==='https:'&&(u.hostname===domain||u.hostname.endsWith('.'+domain))&&u.pathname.length>1}
+ if(!valid(data.tiktok,'tiktok.com')||!(valid(data.shopee,'shopee.co.th')||valid(data.shopee,'shope.ee')))throw Error('ตรวจสอบลิงก์สินค้าอีกครั้ง')
+ notice('กำลังบันทึก…')
+ const bitmap=await createImageBitmap(file),scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height))
+ const c=document.createElement('canvas');c.width=bitmap.width*scale;c.height=bitmap.height*scale
+ const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bitmap,0,0,c.width,c.height)
+ const image=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.94))
+ await sendMedia('product',{...data,id:crypto.randomUUID(),showcase:true},{image})
+ form.reset();tab='product';notice('บันทึกสินค้าแล้ว');await reload()
+ }catch(err){notice(err.message)}finally{b.disabled=false}
+}
+const push=el('push')
+push.hidden=!canReview
+if(navigator.serviceWorker)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+push.onclick=async()=>{
+ try{
+ if(!window.PushManager||!window.Notification)throw Error('เปิดผ่านไอคอนบนหน้าจอโฮมก่อน')
+ if(await Notification.requestPermission()!=='granted')throw Error('กรุณาอนุญาตการแจ้งเตือนในตั้งค่า')
+ const sw=await navigator.serviceWorker.ready
+ const key='BMrUxIfRdRA0_NLr54OvMz9q7GYusnTUIvmTzzFA7CLyN3cFVrCiBsma_71shg0h883-U0Iyn8hD47ytwAbIsgI'.replaceAll('-','+').replaceAll('_','/')
+ const sub=await sw.pushManager.getSubscription()||await sw.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key),x=>x.charCodeAt(0))})
+ await mobileRPC('subscribe',sub.toJSON());push.textContent='เปิดแจ้งเตือนแล้ว';notice('รับแจ้งเตือนเมื่อมีคลิปใหม่')
+ }catch(e){notice(e.message)}
+}
+reload();setInterval(()=>{if(!document.hidden&&!el('review').open&&tab!=='add')reload()},12000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()})
+
+

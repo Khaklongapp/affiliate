@@ -9,14 +9,18 @@ const seek = (media, time) => new Promise(resolve => {
   media.addEventListener('seeked', resolve, {once:true});
   media.currentTime = time;
 });
-byId('merge').onsubmit = async event => {
+let production=Promise.resolve(),waiting=0;byId('merge').onsubmit = event => {
   event.preventDefault();
   const button = byId('render'), info = byId('render-info');
   const jobId = selected; const job=rows.find(x=>x.id===jobId); const revision=job.revision;
+  const input=Object.fromEntries([...byId('merge').querySelectorAll('input')].map(e=>[e.id,{files:Array.from(e.files||[]),value:e.value}]))
+  if(job.rendering){if(selected===jobId)info.textContent='งานนี้อยู่ในคิวแล้ว';return}
+  job.rendering=true;waiting++;if(selected===jobId)info.textContent='เข้าคิวผลิตแล้ว · เปิดงานถัดไปได้'
+  production=production.then(async()=>{
   const urls = [];
   const media = [];
   let audioContext, recorder, stream;
-  button.disabled = true;
+  el("info").textContent="กำลังผลิตแถว "+job.number+" · ในคิว "+waiting;
   try {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('เบราว์เซอร์นี้เปิดตัวรวมคลิปไม่ได้ ลอง Chrome หรือ Edge บนคอม');
     audioContext = new AudioContext();
@@ -27,7 +31,7 @@ byId('merge').onsubmit = async event => {
     canvas.width = 720;
     canvas.height = 1280;
     const ctx = canvas.getContext('2d');
-    const voiceFile = byId('voice').files[0];
+    const voiceFile = input.voice.files[0];
     function setup(tag, gain) {
       const element = document.createElement(tag);
       element.playsInline = true;
@@ -44,10 +48,10 @@ byId('merge').onsubmit = async event => {
     }
     const parts = await Promise.all([1,2].map(async n => {
       const video = setup('video', voiceFile ? 0.15 : 1);
-      const file = byId('clip'+n).files[0]; if(!file) throw new Error('กรุณาแนบคลิปจริงทั้งสองไฟล์สำหรับสินค้านี้');
+      const file = input['clip'+n].files[0]; if(!file) throw new Error('กรุณาแนบคลิปจริงทั้งสองไฟล์สำหรับสินค้านี้');
       await ready(video, upload(file));
-      const seconds = Number(byId('seconds'+n).value);
-      const offset = Number(byId('offset'+n).value);
+      const seconds = Number(input['seconds'+n].value);
+      const offset = Number(input['offset'+n].value);
       if (!Number.isFinite(video.duration) || offset + seconds > video.duration + .04) throw new Error('ช่วงที่เลือกยาวเกินคลิป '+n);
       await seek(video, offset);
       return {video,seconds,offset};
@@ -72,7 +76,7 @@ byId('merge').onsubmit = async event => {
       recorder.onstop = () => resolve(new Blob(chunks,{type:recorder.mimeType}));
       recorder.onerror = reject;
     });
-    info.textContent='กำลังรวมคลิป กรุณาเปิดหน้านี้ไว้';
+    if(selected===jobId)info.textContent='กำลังรวมคลิป กรุณาเปิดหน้านี้ไว้';
     recorder.start(); paint(parts[0].video);
     if (voice) await voice.play();
     for (const {video,seconds,offset} of parts) {
@@ -89,20 +93,17 @@ byId('merge').onsubmit = async event => {
     recorder.stop();
     const blob = await result;
     if (!blob.size) throw new Error('ไฟล์ที่สร้างว่าง');
-    await commit(job,'upload',blob,revision);
-info.textContent='รวมคลิปแล้วและเพิ่มเวอร์ชันใหม่ในคิวตรวจ';
+    await commit(job,'upload',blob,revision,voiceFile,input.chosenCover.files[0]);
+if(selected===jobId)info.textContent='รวมคลิปแล้วและเพิ่มเวอร์ชันใหม่ในคิวตรวจ';
   } catch(error) {
-    info.textContent='รวมคลิปไม่สำเร็จ · '+(error.message||'ตรวจไฟล์แล้วลองอีกครั้ง');
+    if(selected===jobId)info.textContent='รวมคลิปไม่สำเร็จ · '+(error.message||'ตรวจไฟล์แล้วลองอีกครั้ง');
   } finally {
     if(recorder?.state==='recording')recorder.stop();
     media.forEach(element=>element.pause());
     stream?.getTracks().forEach(track=>track.stop());
     urls.forEach(url=>URL.revokeObjectURL(url));
     if(audioContext)await audioContext.close();
-    button.disabled=false;
+    job.rendering=false;waiting--;el('info').textContent='เหลือในคิวผลิต '+waiting;
   }
+  }).catch(()=>{job.rendering=false});
 };
-
-
-
-

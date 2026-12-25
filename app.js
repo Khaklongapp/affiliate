@@ -15,7 +15,7 @@ open.onsuccess=()=>{
 };
 function save(row){
  const transaction=db.transaction('products','readwrite');
- transaction.objectStore('products').put(row);
+ transaction.objectStore('products').put({...row,rendering:false});
  transaction.oncomplete=()=>el('saved').textContent='บันทึกแล้วในเบราว์เซอร์เครื่องนี้';
  transaction.onabort=()=>el('saved').textContent='บันทึกไม่ได้ ตรวจพื้นที่จัดเก็บ';
 }
@@ -135,7 +135,7 @@ function render(){
 }
 el('add').onclick=()=>{add(10);render();el('list').rows[rows.length-10].cells[1].firstChild.focus()};
 el('close').onclick=()=>el('studio').close();
-function show(row){window.displayArchive?.(row);
+function show(row){el("sendState").textContent=row.sendState||"";el("retryReview").hidden=!row.clip||row.status!=="รอตรวจ"||!!row.reviewJob;window.displayArchive?.(row);
  if(previewUrl)URL.revokeObjectURL(previewUrl);
  el('title').textContent=row.name||'สินค้า '+row.number;
  el('detail').textContent=[row.variant,row.brief,check(row)].filter(Boolean).join(' · ');
@@ -150,16 +150,16 @@ function show(row){window.displayArchive?.(row);
   el('download').download='khaklong-'+row.number+'-v'+row.version+(row.clip.type.includes('mp4')?'.mp4':'.webm');
  }
  el('status').textContent=row.clip?'v'+row.version+' · '+row.status+' '+(row.note||''):'รอคลิป';
- el('actions').hidden=el('reason').hidden=!canReview||row.status!=='รอตรวจ';
+ el('actions').hidden=el('reason').hidden=!!row.clip||!canReview||row.status!=='รอตรวจ';
 }
-async function commit(row,path,blob,revision){
+async function commit(row,path,blob,revision,voiceFile=null,coverFile=null){
  if(row.revision!==revision)throw Error('เวอร์ชันเปลี่ยนแล้ว');
- Object.assign(row,{clip:blob,version:row.version+1,status:'รอตรวจ',note:'',revision:revision+1});
- save(row);refresh();if(selected===row.id)show(row);
+ Object.assign(row,{reviewJob:null,voiceFile,coverFile,sendState:"กำลังส่งตรวจ",clip:blob,version:row.version+1,status:'รอตรวจ',note:'',revision:revision+1});
+ save(row);refresh();if(selected===row.id)show(row);queueReview(row);
 }
 el('file').onchange=e=>{
  const row=rows.find(x=>x.id===selected);
- if(e.target.files[0])commit(row,'upload',e.target.files[0],row.revision);
+ if(e.target.files[0])commit(row,'upload',e.target.files[0],row.revision,null,el('chosenCover').files[0]);
 };
 function review(status){if(!canReview)return;
  const row=rows.find(x=>x.id===selected);
@@ -196,4 +196,5 @@ coverButton.onclick=()=>{
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  },'image/jpeg',.95)
 }
+
 

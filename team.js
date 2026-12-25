@@ -5,8 +5,8 @@ const levels={staff:'พนักงาน',supervisor:'ผู้ดูแล',a
 let session=sessionStorage.gvsession
 const localKey=location.hash.match(/^#pair=([a-f0-9]{48})$/)
 if(localKey){sessionStorage.station=localKey[1];history.replaceState(null,'','/')}
-async function request(op,payload={},credential=session){
- const res=await fetch(api,{method:'POST',headers:{apikey:'sb_publishable_s_7d-CsObtAr6gTuRuTnog_aR2h1IlB','Content-Type':'application/json'},body:JSON.stringify({op,payload,credential}),cache:'no-store'})
+async function request(op,payload={},credential=session,mobile=false){
+ const res=await fetch(mobile?api.replace('gv_team','gv_mobile'):api,{method:'POST',headers:{apikey:'sb_publishable_s_7d-CsObtAr6gTuRuTnog_aR2h1IlB','Content-Type':'application/json'},body:JSON.stringify({op,payload,credential}),cache:'no-store'})
  const data=await res.json()
  if(!res.ok){
  if(data.message==='denied'&&op!=='login'){sessionStorage.removeItem('gvsession');location.reload()}
@@ -74,15 +74,15 @@ async function start(){
  try{
  const me=window.teamUser=await request('me')
  window.canReview=me.level!=='staff'
- const h=document.querySelector('header')
+ const h=document.querySelector('header');if(location.pathname!=='/mobile.html'){const a=node('a','ตรวจงานบนมือถือ ↗');a.href='/mobile.html';a.style.color='#83edcf';h.append(a)}
  h.append(node('span',me.label+' · '+levels[me.level]))
  if(me.level==='admin'){
  const modal=node('dialog','');modal.id='members';modal.onclose=()=>modal.replaceChildren();document.body.append(modal)
  h.append(button('จัดการพนักงาน',manage))
  }
  h.append(button('ออกจากระบบ',async()=>{sessionStorage.removeItem('gvsession');sessionStorage.removeItem('station');try{await request('logout')}finally{location.reload()}}))
- for(const path of ['app','merge','station','workspace']){
- await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v=team1';s.onload=resolve;s.onerror=reject;document.body.append(s)})
+ for(const path of (location.pathname==='/mobile.html'?['media','mobile']:['media','app','merge','station','workspace','review-sync'])){
+ await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v=mobile1';s.onload=resolve;s.onerror=reject;document.body.append(s)})
  }
  gate.remove();document.body.classList.remove('locked')
  setInterval(async()=>{try{const now=await request('me');if(now.level!==me.level)location.reload()}catch{document.body.classList.add('locked');location.reload()}},60000)
