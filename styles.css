@@ -14,3 +14,13 @@ dialog{width:min(580px,95vw);max-height:90vh}dialog::backdrop{background:#142435
 .tools input,.tools select{font:inherit;border:1px solid #c7d7df;border-radius:9px;padding:9px 12px;color:#14394a;background:#fff}
 .tools input{width:min(320px,100%)}.tools button{margin-left:auto;color:#0b6059;background:#ecf6f4;font-size:14px}
 @media(max-width:600px){section,dialog{padding:14px}main{padding:12px 8px}.station a,.tools button{margin-left:0}header{gap:10px}.tools input{width:100%}}
+body.locked>header,body.locked>main{display:none}
+.gate{display:grid;place-items:center;min-height:100vh;background:radial-gradient(ellipse at 15% 0,#195762,transparent 60%),#102c3e;padding:22px}
+.gate form{width:min(410px,100%);border-radius:22px;padding:36px;background:white;box-shadow:0 24px 65px #00162466}
+.gate b{color:#087967;font-size:19px}.gate h1{font-size:28px;margin:30px 0 6px}.gate p{color:#587080;margin:0 0 24px}
+.gate input,#members select{display:block;width:100%;padding:12px;border:1px solid #adc4ce;border-radius:9px;font:inherit;margin:7px 0 15px}
+.gate button{width:100%;padding:13px}.gate p[role=alert]{color:#a52e25;margin:15px 0 0}
+header button{font-size:14px;padding:8px 12px}
+#members{width:min(650px,96vw)}#members>button:first-child{float:right}
+.person,.newcode{padding:14px;margin:14px 0;background:#f0f6f9;border-radius:12px}.newcode{background:#def6ea}
+.person button{font-size:14px;margin-right:8px}#members details{font-size:14px}

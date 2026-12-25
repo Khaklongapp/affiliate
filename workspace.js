@@ -18,10 +18,10 @@ function applyFilter(){
 query.oninput=filter.onchange=applyFilter
 el('add').addEventListener('click',()=>{query.value='';filter.selectedIndex=0;applyFilter()})
 new MutationObserver(applyFilter).observe(el('list'),{childList:true,subtree:true})
-let sender
+if(teamUser.level!=='admin')importBtn.remove();let sender
 importBtn.onclick=()=>{sender=window.open('https://khaklong.com/transfer.html','_blank');if(!sender)el('info').textContent='กรุณาอนุญาตหน้าต่างป๊อปอัป'}
 window.addEventListener('message',event=>{
- if(event.origin!=='https://khaklong.com'||!sender||event.source!==sender||event.data?.type!=='kh-import'||!Array.isArray(event.data.records))return
+ if(teamUser.level!=="admin"||event.origin!=='https://khaklong.com'||!sender||event.source!==sender||event.data?.type!=='kh-import'||!Array.isArray(event.data.records))return
  const reply=message=>{el('info').textContent=message;sender.postMessage({type:'kh-result',message},event.origin)}
  const ids=new Set(rows.map(x=>x.id))
  const items=event.data.records.filter(x=>x&&/^[a-f0-9-]{36}$/.test(x.id)&&!ids.has(x.id)).sort((a,b)=>a.number-b.number)

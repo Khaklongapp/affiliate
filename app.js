@@ -2,7 +2,7 @@ const el=id=>document.getElementById(id);
 const fields=['tiktok','shopee','name','variant','brief'];
 const rows=[];
 let db,selected,previewUrl;
-const open=indexedDB.open('khaklong-video-1',1);
+const open=indexedDB.open(teamUser.id==='76d90828-ec6b-462d-8631-1b7f13dfa9e3'?'khaklong-video-1':'gv-'+teamUser.id,1);
 open.onupgradeneeded=()=>open.result.createObjectStore('products',{keyPath:'id'});
 open.onerror=()=>el('info').textContent='เปิดฐานข้อมูลไม่ได้ กรุณาตรวจสิทธิ์พื้นที่จัดเก็บ';
 open.onsuccess=()=>{
@@ -76,7 +76,7 @@ function render(){
  el('list').replaceChildren();
  rows.forEach((row,i)=>{
   const tr=el('list').insertRow();
-  tr.insertCell().textContent=row.number;
+  const seq=tr.insertCell();seq.textContent=row.number;seq.title=row.by||teamUser.label;
   fields.forEach((field,j)=>{
    const input=document.createElement('input');
    input.value=row[field]||'';
@@ -150,7 +150,7 @@ function show(row){window.displayArchive?.(row);
   el('download').download='khaklong-'+row.number+'-v'+row.version+(row.clip.type.includes('mp4')?'.mp4':'.webm');
  }
  el('status').textContent=row.clip?'v'+row.version+' · '+row.status+' '+(row.note||''):'รอคลิป';
- el('actions').hidden=el('reason').hidden=row.status!=='รอตรวจ';
+ el('actions').hidden=el('reason').hidden=!canReview||row.status!=='รอตรวจ';
 }
 async function commit(row,path,blob,revision){
  if(row.revision!==revision)throw Error('เวอร์ชันเปลี่ยนแล้ว');
@@ -161,7 +161,7 @@ el('file').onchange=e=>{
  const row=rows.find(x=>x.id===selected);
  if(e.target.files[0])commit(row,'upload',e.target.files[0],row.revision);
 };
-function review(status){
+function review(status){if(!canReview)return;
  const row=rows.find(x=>x.id===selected);
  const note=el('reason').value.trim();
  if(status==='ต้องแก้'&&!note){el('reason').focus();el('status').textContent='ระบุจุดที่ต้องการแก้';return}
