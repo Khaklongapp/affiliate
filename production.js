@@ -65,6 +65,7 @@ if(location.pathname==='/mobile.html'){
  const button=document.createElement('button');button.dataset.launch=item.data.id;button.textContent=statusFor(states.get(item.data.id))
  button.onclick=async()=>{
  const j=states.get(item.data.id)
+ if(j&&j.state!=='failed'&&j.state!=='review'&&j.capture!=='failed'){document.getElementById('notice').textContent=statusFor(j);return}
  if(j?.state?.startsWith('meta')){document.getElementById('notice').textContent=statusFor(j);return}
  if(j?.state==='review'){document.querySelector('#tabs button')?.click();return}
  button.disabled=true

@@ -26,7 +26,7 @@ function draw(){
  if(!list.length)el('jobs').append(node('p','ยังไม่มีรายการในหมวดนี้'))
  for(const x of list){
  const btn=node('button',x.data.name==='กำลังดึงข้อมูล TikTok'?'ค้นหาสินค้า · '+x.data.tiktok.slice(-26):x.data.name||'สินค้า '+x.data.number)
- btn.append(node('small',[x.data.variant,x.version?'v'+x.version:'',new Date(x.changed).toLocaleString('th-TH')].filter(Boolean).join(' · ')))
+ btn.append(node('small',[x.data.variant,x.version?'v'+x.version:'',x.changed?new Date(x.changed).toLocaleString('th-TH'):''].filter(Boolean).join(' · ')))
  if(x.delivery)showChannels(btn,x)
 
  if(x.state==='revise'){const n=node('b','เข้าคิวแก้แล้ว');n.dataset.fix=x.data.id;btn.append(n)}
@@ -37,7 +37,9 @@ function draw(){
  }
 }
 async function reload(){
- try{items=await mobileRPC('queue');draw()
+ try{items=await mobileRPC('queue');
+ if(canReview){const products=await teamRPC('list').catch(()=>[]);for(const data of products)if(data.showcase&&data.tiktok&&!data.version&&!items.some(i=>i.data.id===data.id))items.push({state:'product',data,job:data.id,parts:{},changed:null})}
+ draw()
  const found=items.find(x=>x.job===deep)
  if(found){deep=null;history.replaceState(null,'','/mobile.html');openJob(found)}
  }catch{notice('โหลดคิวไม่สำเร็จ โปรดตรวจอินเทอร์เน็ต')}
@@ -80,7 +82,7 @@ async function openJob(x){
  e.preventDefault();const data=Object.fromEntries(new FormData(form))
  if([data.clip,data.cover,data.voice].includes('no')&&!note.value.trim()){msg.textContent='กรุณาระบุจุดที่ต้องแก้';return}
  send.disabled=true
- try{const r=await mobileRPC('decide',{job:x.job,version:x.version,...data});d.close();notice(r.status==='ผ่าน'?'ส่งเข้าคิวโพสต์แล้ว · ยังไม่ได้เผยแพร่':'เข้าคิวแก้แล้ว · จะส่งกลับให้ตรวจเมื่อเสร็จ');await reload()}
+ try{const r=await mobileRPC('decide',{job:x.job,version:x.version,...data});d.close();notice(r.status==='ผ่าน'?'ผ่านแล้ว · ระบบจะโพสต์และปักตะกร้าอัตโนมัติ':'เข้าคิวแก้แล้ว · จะส่งกลับให้ตรวจเมื่อเสร็จ');await reload()}
  catch{msg.textContent='บันทึกไม่ได้ กรุณาปิดแล้วตรวจเวอร์ชันล่าสุด';send.disabled=false}
  }
  }catch{msg.textContent='เปิดไฟล์ไม่ได้ กรุณาลองใหม่'}
