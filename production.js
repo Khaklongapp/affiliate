@@ -1,6 +1,7 @@
 const prodRPC=(op,payload={})=>teamRPC(op,payload,undefined,'production')
 const states=new Map(),starting=new Set()
 function statusFor(job){
+ if(job?.state?.startsWith('meta'))return ({meta_ready:'รอ Meta AI',meta1:'Meta AI · ฉาก 1/2',meta2:'Meta AI · ฉาก 2/2',meta_check:'ตรวจ Meta AI บนคอม',meta_draft:'รวมคลิปแล้ว · รอเสียงและปก'})[job.state]||'ตรวจสถานะ'
  if(!job)return 'เปิดงาน'
  if(job.state==='waiting'&&!job.photo&&job.capture)return job.capture==='failed'?'ดึงรูปไม่ได้ · ลองอีกครั้ง':'รอดึงรูป Shopee'
  if(job.state==='waiting')return !job.photo?(job.guide?'รอรูป':'รอรูปและ Skill'):job.guide?'เข้าคิวแล้ว':'รอ Skill'
@@ -19,6 +20,7 @@ async function startJob(row){
  if(row.status==='รอตรวจ'||row.status==='ผ่าน'||(job?.state==='review'&&row.status!=='ต้องแก้')){location.href='/mobile.html';return}
  if(starting.has(row.id))return
  if(!row.name?.trim()){msg.textContent='แถว '+row.number+' · กรอกชื่อสินค้าก่อนเปิดงาน';return}
+ if(job?.state?.startsWith('meta')){msg.textContent=statusFor(job);return}
  if(job?.state==='running'){msg.textContent='งานนี้กำลังผลิตอยู่';return}
  starting.add(row.id);refresh()
  try{
@@ -55,6 +57,7 @@ if(location.pathname==='/mobile.html'){
  const button=document.createElement('button');button.dataset.launch=item.data.id;button.textContent=statusFor(states.get(item.data.id))
  button.onclick=async()=>{
  const j=states.get(item.data.id)
+ if(j?.state?.startsWith('meta')){document.getElementById('notice').textContent=statusFor(j);return}
  if(j?.state==='review'){document.querySelector('#tabs button')?.click();return}
  button.disabled=true
  try{const r=await prodRPC('start',{data:item.data});states.set(item.data.id,r);button.textContent=statusFor(r);document.getElementById('notice').textContent=item.data.name+' · '+button.textContent}
