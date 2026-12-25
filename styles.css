@@ -24,3 +24,8 @@ header button{font-size:14px;padding:8px 12px}
 #members{width:min(650px,96vw)}#members>button:first-child{float:right}
 .person,.newcode{padding:14px;margin:14px 0;background:#f0f6f9;border-radius:12px}.newcode{background:#def6ea}
 .person button{font-size:14px;margin-right:8px}#members details{font-size:14px}
+.gate{min-height:100dvh}.gate form{padding:28px 32px}.gate h1{margin:20px 0 22px}.gate label,.passwordBox label{display:block;font-size:15px;font-weight:600}
+.gate input,.passwordBox input,.passwordBox select{font:16px system-ui;padding:12px;margin:5px 0 14px;border:1px solid #bdced6;border-radius:9px;width:100%;display:block}
+.gate .check,.passwordBox .check{display:flex;align-items:center;gap:9px;font-weight:400;font-size:14px;margin:10px 0 14px}
+.gate .check input,.passwordBox .check input{width:19px;height:19px;margin:0}
+.gate .textlink{background:transparent;color:#006c61;font-size:14px;padding:8px 0 0}.passwordBox{width:min(425px,94vw)}.passwordBox [role=alert]{color:#992320}
