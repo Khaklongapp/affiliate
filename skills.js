@@ -5,7 +5,7 @@ const rpc=(op,payload)=>teamRPC(op,payload,undefined,'production')
 let filename='SKILL.md'
 function mode(){
  const s=el('body').value
- if(/^name: shopee-video-th\s*$/m.test(s)&&s.includes('## บท 20 วินาที')){el('mode').textContent='ส่งรูป ชื่อ รุ่น และหมายเหตุให้ Meta AI ผ่าน Chrome · 2 ฉาก × 10 วินาที · คลิปร่างยังไม่มีเสียงพากย์และปก';return true}
+ if(/^name: shopee-video-th\s*$/m.test(s)&&s.includes('## บท 20 วินาที')){el('mode').textContent='ส่งรูป ชื่อ รุ่น และหมายเหตุให้ Meta AI ผ่าน Chrome · 2 ฉาก × 10 วินาที · พากย์ไทยผ่าน gTTS พร้อมซับและปกจากเฟรมแรก · กำหนดบทในหมายเหตุด้วย บทพากย์: ข้อความ 5 ช่วง คั่นด้วย |';return true}
  const photo=/^engine:[ \t]*photo-video[ \t]*\r?$/mi.test(s)
  const duration=Number(s.match(/^seconds:\s*(\d+)\s*$/mi)?.[1]||16)
  el('mode').textContent=photo?'สร้างคลิปจากรูป · '+duration+' วินาที · ไม่มีเสียง':'เตรียมคำสั่งสำหรับ AI · ยังไม่สร้างคลิป'
@@ -31,4 +31,5 @@ el('guide').onsubmit=async e=>{
  try{show(await rpc('upload',{filename,body:el('body').value}));el('result').textContent='เปิดใช้ Skill แล้ว'}catch(err){el('result').textContent=err.message}finally{btn.disabled=false}
 }
 })()
+
 

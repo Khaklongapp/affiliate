@@ -1,7 +1,9 @@
 const prodRPC=(op,payload={})=>teamRPC(op,payload,undefined,'production')
 const states=new Map(),starting=new Set()
 function statusFor(job){
- if(job?.state?.startsWith('meta'))return ({meta_ready:'รอ Meta AI',meta1:'Meta AI · ฉาก 1/2',meta2:'Meta AI · ฉาก 2/2',meta_check:'ตรวจ Meta AI บนคอม',meta_draft:'รวมคลิปแล้ว · รอเสียงและปก'})[job.state]||'ตรวจสถานะ'
+ if(job?.state==='voicing')return 'กำลังพากย์เสียง'
+ if(job?.state==='voice_check')return 'ตรวจบทและเสียงบนคอม'
+ if(job?.state?.startsWith('meta'))return ({meta_ready:'รอ Meta AI',meta1:'Meta AI · ฉาก 1/2',meta2:'Meta AI · ฉาก 2/2',meta_check:'ตรวจ Meta AI บนคอม',meta_draft:'รอพากย์เสียง'})[job.state]||'ตรวจสถานะ'
  if(!job)return 'เปิดงาน'
  if(job.state==='waiting'&&!job.photo&&job.capture)return job.capture==='failed'?'ดึงรูปไม่ได้ · ลองอีกครั้ง':'รอดึงรูป Shopee'
  if(job.state==='waiting')return !job.photo?(job.guide?'รอรูป':'รอรูปและ Skill'):job.guide?'เข้าคิวแล้ว':'รอ Skill'
@@ -68,5 +70,6 @@ if(location.pathname==='/mobile.html'){
 }
 pull().catch(()=>{})
 setInterval(()=>{if(!document.hidden)pull().catch(()=>{})},12000)
+
 
 
