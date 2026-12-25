@@ -2,6 +2,44 @@
 const el=id=>document.getElementById(id)
 if(teamUser.level!=='admin'){el('active').textContent='เฉพาะ Admin จัดการ Skill ได้';return}
 const rpc=(op,payload)=>teamRPC(op,payload,undefined,'production')
+async function speaker(){
+ const msg=el('sampleStatus'),player=el('listen'),save=el('saveVoice'),clear=el('clearVoice'),file=el('sample')
+ let payload=null
+ const show=x=>{
+  el('selectedVoice').textContent=x.audio?'ตัวอย่างที่ใช้อยู่ · '+x.filename:'ใช้เสียงมาตรฐาน Google TTS'
+  player.hidden=clear.hidden=!x.audio
+  if(x.audio)player.src='data:'+x.mime+';base64,'+x.audio
+  else player.removeAttribute('src')
+  save.disabled=true;file.value='';payload=null
+ }
+ async function update(op){
+  file.disabled=save.disabled=clear.disabled=true
+  try{show(await rpc(op,payload||{}));msg.textContent=op==='speaker'?'':'บันทึกแล้ว · มีผลเมื่อเริ่มพากย์งานถัดไป'}
+  catch(e){msg.textContent=e.message;save.disabled=!payload}
+  finally{file.disabled=clear.disabled=false}
+ }
+ file.onchange=async()=>{
+  const f=file.files[0];payload=null;save.disabled=true
+  if(!f)return
+  const mime={m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav'}[f.name.split('.').pop().toLowerCase()]
+  if(!mime||f.size>4000000){msg.textContent='เลือก M4A, MP3 หรือ WAV ไม่เกิน 4 MB';return}
+  file.disabled=true
+  try{
+   const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)})
+   const src='data:'+mime+';base64,'+data
+   const probe=new Audio()
+   await new Promise((ok,no)=>{probe.onloadedmetadata=ok;probe.onerror=no;probe.preload='metadata';probe.src=src})
+   if(!(probe.duration>=3&&probe.duration<=60))throw Error()
+   player.src=src;player.hidden=false;payload={audio:data,filename:f.name,mime}
+   msg.textContent='ฟังตัวอย่างก่อนบันทึก · '+probe.duration.toFixed(1)+' วินาที';save.disabled=false
+  }catch{msg.textContent='ตรวจไฟล์เสียงอีกครั้ง ต้องยาว 3–60 วินาที'}
+  finally{file.disabled=false}
+ }
+ save.onclick=()=>update('speaker_save')
+ clear.onclick=()=>{if(confirm('ลบตัวอย่างเสียงที่ใช้อยู่หรือไม่'))update('speaker_clear')}
+ el('speaker').hidden=false;await update('speaker')
+}
+speaker()
 let filename='SKILL.md'
 function mode(){
  const s=el('body').value

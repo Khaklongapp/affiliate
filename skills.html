@@ -3,6 +3,11 @@
 <style>main{max-width:790px;margin:auto}section{margin-bottom:16px}section p{line-height:1.7}textarea{font:15px/1.6 system-ui;min-height:230px}input{width:100%;padding:16px;background:#edf7f5;border:1px dashed #68a69b;border-radius:10px}main a{color:#006c61}#result{color:#086357}summary{cursor:pointer}pre{white-space:pre-wrap}</style></head>
 <body class="locked"><header><strong>▶ GadgetVideo</strong></header>
 <main><p><a href="/">กลับตารางสินค้า</a>　<a href="/mobile.html">ตรวจงานมือถือ</a></p>
+<section id="speaker" hidden><h2>เสียงพากย์</h2><p id="selectedVoice"></p><audio id="listen" controls style="width:100%"></audio>
+<p>ใช้ตัวอย่างเสียงพูดคนเดียว 3–60 วินาที ไม่มีเพลง ระบบจะปรับน้ำเสียงของบทใหม่บนเครื่องผลิต เสียงอาจต่างจากต้นฉบับ</p>
+<label for="sample">เลือกไฟล์ M4A, MP3 หรือ WAV ไม่เกิน 4 MB</label>
+<input type="file" id="sample" accept=".mp3,.m4a,.wav">
+<p id="sampleStatus" role="status"></p><button id="saveVoice" disabled>ใช้เสียงนี้กับงานถัดไป</button> <button id="clearVoice">ลบตัวอย่างและใช้เสียงเดิม</button></section>
 <section><h1>แนวทางผลิตคลิป</h1><p id="active">กำลังตรวจสอบ Skill…</p>
 <form id="guide" hidden><label>เลือกไฟล์ SKILL.md หรือ .txt (UTF-8)<input type="file" id="file" accept=".md,.txt,text/plain,text/markdown"></label>
 <p>ตรวจเนื้อหาก่อนเปิดใช้ งานที่รอ Skill จะเริ่มเองเมื่อมีรูป งานที่กำลังผลิตใช้เวอร์ชันเดิม</p>
@@ -10,5 +15,5 @@
 <details><summary>รูปแบบที่เครื่องผลิตอ่านได้</summary><p>แทนชื่อสินค้า สีหรือรุ่น และหมายเหตุด้วย {{name}} {{variant}} {{brief}} ตามลำดับ ข้อความทั่วไปใช้เตรียมคำสั่งสำหรับ AI เท่านั้น ยังไม่ส่งให้ Meta AI</p><p>หากต้องการสร้างวิดีโอจากรูปพร้อมปกโดยใช้ FFmpeg ให้ใส่สองบรรทัดนี้ ปรับความยาวได้ 3–60 วินาที คลิปนี้ไม่มีเสียงพากย์</p><pre>engine: photo-video
 seconds: 16</pre></details>
 <p id="mode"></p><button>บันทึกและเปิดใช้ Skill</button></form><p id="result" role="status"></p></section></main>
-<script src="team.js?v=voice1"></script></body></html>
+<script src="team.js?v=dream1"></script></body></html>
 
