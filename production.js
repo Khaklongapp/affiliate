@@ -2,6 +2,7 @@ const prodRPC=(op,payload={})=>teamRPC(op,payload,undefined,'production')
 const states=new Map(),starting=new Set()
 function statusFor(job){
  if(!job)return 'เปิดงาน'
+ if(job.state==='waiting'&&!job.photo&&job.capture)return job.capture==='failed'?'ดึงรูปไม่ได้ · ลองอีกครั้ง':'รอดึงรูป Shopee'
  if(job.state==='waiting')return !job.photo?(job.guide?'รอรูป':'รอรูปและ Skill'):job.guide?'เข้าคิวแล้ว':'รอ Skill'
  return ({running:'กำลังผลิต',prepared:'เตรียมคำสั่งแล้ว',failed:'ลองอีกครั้ง',review:'ตรวจงาน'})[job.state]||'เปิดงาน'
 }
@@ -24,11 +25,12 @@ async function startJob(row){
  const data=Object.fromEntries(['id','number',...fields,'showcase'].map(k=>[k,row[k]]))
  const j=await prodRPC('start',{data,photo:await asPhoto(row.image)})
  states.set(row.id,j)
- msg.textContent='แถว '+row.number+' · '+statusFor(j)+(!j.photo?' · แนบรูปเพื่อเริ่มต่อ':'')+(!j.guide?' · งานจะเริ่มเมื่อ Admin อัปโหลด Skill':'')
+ msg.textContent='แถว '+row.number+' · '+statusFor(j)+(!j.photo&&!j.capture?' · แนบรูปเพื่อเริ่มต่อ':'')+(!j.guide?' · งานจะเริ่มเมื่อ Admin อัปโหลด Skill':'')
  }catch(err){msg.textContent='เปิดงานไม่ได้ · '+err.message}finally{starting.delete(row.id);refresh()}
 }
 async function pull(){
  const list=await prodRPC('list')
+ if(location.pathname!=='/mobile.html'&&window.gVTableReady){for(const r of rows){const j=list.find(x=>x.product===r.id);if(j&&el('productionInfo').textContent.startsWith('แถว '+r.number+' · '))el('productionInfo').textContent='แถว '+r.number+' · '+statusFor(j)+(j.capture==='failed'?' หรือแนบรูปเอง':'')}}
  states.clear();list.forEach(j=>states.set(j.product,j))
  if(location.pathname==='/mobile.html'){
  for(const btn of document.querySelectorAll('[data-launch]'))btn.textContent=statusFor(states.get(btn.dataset.launch))
