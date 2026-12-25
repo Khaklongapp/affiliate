@@ -1,0 +1,67 @@
+const prodRPC=(op,payload={})=>teamRPC(op,payload,undefined,'production')
+const states=new Map(),starting=new Set()
+function statusFor(job){
+ if(!job)return 'เปิดงาน'
+ if(job.state==='waiting')return !job.photo?(job.guide?'รอรูป':'รอรูปและ Skill'):job.guide?'เข้าคิวแล้ว':'รอ Skill'
+ return ({running:'กำลังผลิต',prepared:'เตรียมคำสั่งแล้ว',failed:'ลองอีกครั้ง',review:'ตรวจงาน'})[job.state]||'เปิดงาน'
+}
+async function asPhoto(file){
+ if(!file)return null
+ const bitmap=await createImageBitmap(file)
+ const c=document.createElement('canvas'),scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height))
+ c.width=bitmap.width*scale;c.height=bitmap.height*scale
+ const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bitmap,0,0,c.width,c.height);bitmap.close()
+ return c.toDataURL('image/jpeg',.87).split(',')[1]
+}
+async function startJob(row){
+ const job=states.get(row.id),msg=el('productionInfo')
+ if(row.status==='รอตรวจ'||row.status==='ผ่าน'||(job?.state==='review'&&row.status!=='ต้องแก้')){location.href='/mobile.html';return}
+ if(starting.has(row.id))return
+ if(!row.name?.trim()){msg.textContent='แถว '+row.number+' · กรอกชื่อสินค้าก่อนเปิดงาน';return}
+ if(job?.state==='running'){msg.textContent='งานนี้กำลังผลิตอยู่';return}
+ starting.add(row.id);refresh()
+ try{
+ const data=Object.fromEntries(['id','number',...fields,'showcase'].map(k=>[k,row[k]]))
+ const j=await prodRPC('start',{data,photo:await asPhoto(row.image)})
+ states.set(row.id,j)
+ msg.textContent='แถว '+row.number+' · '+statusFor(j)+(!j.photo?' · แนบรูปเพื่อเริ่มต่อ':'')+(!j.guide?' · งานจะเริ่มเมื่อ Admin อัปโหลด Skill':'')
+ }catch(err){msg.textContent='เปิดงานไม่ได้ · '+err.message}finally{starting.delete(row.id);refresh()}
+}
+async function pull(){
+ const list=await prodRPC('list')
+ states.clear();list.forEach(j=>states.set(j.product,j))
+ if(location.pathname==='/mobile.html'){
+ for(const btn of document.querySelectorAll('[data-launch]'))btn.textContent=statusFor(states.get(btn.dataset.launch))
+ return
+ }
+ if(!window.gVTableReady)return
+ if(rows.some(r=>states.get(r.id)?.state==='review'&&!r.clip)){
+  const data=await teamRPC('list')
+  for(const r of rows){
+   const j=states.get(r.id)
+   if(j?.state!=='review'||r.clip)continue
+   const x=data.find(t=>t.id===r.id)
+   if(x&&x.version===j.seq&&(x.status!==r.status||x.version!==r.version)){
+    Object.assign(r,{version:x.version,status:x.status,revision:x.revision,note:x.note});save(r)
+   }
+  }
+ }
+ refresh()
+}
+if(location.pathname==='/mobile.html'){
+ window.launchProduct=(item,parent)=>{
+ const button=document.createElement('button');button.dataset.launch=item.data.id;button.textContent=statusFor(states.get(item.data.id))
+ button.onclick=async()=>{
+ const j=states.get(item.data.id)
+ if(j?.state==='review'){document.querySelector('#tabs button')?.click();return}
+ button.disabled=true
+ try{const r=await prodRPC('start',{data:item.data});states.set(item.data.id,r);button.textContent=statusFor(r);document.getElementById('notice').textContent=item.data.name+' · '+button.textContent}
+ catch(e){document.getElementById('notice').textContent=e.message}finally{button.disabled=false}
+ }
+ parent.append(button)
+ }
+}
+pull().catch(()=>{})
+setInterval(()=>{if(!document.hidden)pull().catch(()=>{})},12000)
+
+

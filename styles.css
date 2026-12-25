@@ -29,3 +29,5 @@ header button{font-size:14px;padding:8px 12px}
 .gate .check,.passwordBox .check{display:flex;align-items:center;gap:9px;font-weight:400;font-size:14px;margin:10px 0 14px}
 .gate .check input,.passwordBox .check input{width:19px;height:19px;margin:0}
 .gate .textlink{background:transparent;color:#006c61;font-size:14px;padding:8px 0 0}.passwordBox{width:min(425px,94vw)}.passwordBox [role=alert]{color:#992320}
+
+td .manual{display:block;margin:2px auto;background:transparent;color:#116a75;font-size:12px;padding:3px}td:nth-child(10){min-width:145px}#jobs button[data-launch]{background:#08796a;color:white;margin:-4px 0 20px;padding:11px;text-align:center}

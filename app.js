@@ -10,7 +10,7 @@ open.onsuccess=()=>{
  db.transaction('products').objectStore('products').getAll().onsuccess=e=>{
   rows.push(...e.target.result.sort((a,b)=>a.number-b.number));
   if(!rows.length)add(30);
-  render();
+  window.gVTableReady=true;render();
  };
 };
 function save(row){
@@ -50,7 +50,10 @@ function refresh(){
   if(status==='พร้อมผลิต')ready++;
   cells[8].textContent=status;
   cells[8].className=status==='พร้อมผลิต'?'ready':'';
-  cells[9].firstChild.textContent=row.status||'เปิดงาน';
+  const first=cells[9].firstChild
+  first.disabled=starting.has(row.id)
+  first.textContent=first.disabled?'กำลังส่ง…':row.status==='ต้องแก้'?'เปิดงานใหม่':row.status==='ผ่าน'||row.status==='รอตรวจ'?'ตรวจงาน':statusFor(states.get(row.id))
+  if(states.get(row.id)?.photo&&!row.image)cells[8].textContent='มีรูปในคิว'
  });
  el('count').textContent=ready+' พร้อมผลิต / '+rows.length+' แถว';
 }
@@ -65,7 +68,7 @@ async function picture(row,file,cell){
   const hash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
   Object.assign(row,{width:bitmap.width,height:bitmap.height,image:file,hash:Array.from(new Uint8Array(hash)).join('-')});
   bitmap.close();
-  save(row);render();
+  save(row);render();if(states.get(row.id)?.photo===false)startJob(row);
   el('info').textContent='แถว '+row.number+' · '+row.width+' × '+row.height+' px';
  }catch{el('info').textContent='เปิดรูปไม่ได้ ลองใช้ JPG, PNG หรือ WebP'}
 }
@@ -124,12 +127,15 @@ function render(){
   tr.insertCell().append(box);
   tr.insertCell();
   const button=document.createElement('button');
-  button.onclick=()=>{
+  button.onclick=()=>startJob(row)
+  const edit=document.createElement('button')
+  edit.textContent='ตัดต่อเอง';edit.className='manual'
+  edit.onclick=()=>{
    selected=row.id;
    el('merge').reset();el('file').value='';el('reason').value='';el('render-info').textContent='';
    show(row);el('studio').showModal();
   };
-  tr.insertCell().append(button);
+  tr.insertCell().append(button,edit);
  });
  refresh();
 }
@@ -196,5 +202,6 @@ coverButton.onclick=()=>{
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  },'image/jpeg',.95)
 }
+
 
 
