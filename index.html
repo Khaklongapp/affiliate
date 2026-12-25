@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body:not(:has(#advanced:checked)) .scroll table{min-width:650px;width:100%}body:not(:has(#advanced:checked)) .scroll tr>:is(:nth-child(3),:nth-child(5),:nth-child(6),:nth-child(7)){display:none}body:not(:has(#advanced:checked)) .scroll th:nth-child(2){width:32%}.scroll input[type=checkbox]{width:22px;height:22px;accent-color:#087960}#advanced{width:auto}</style>
 <title>KhaKlong · สตูดิโอสินค้า</title><link rel="stylesheet" href="styles.css?v=guide1">
 <body class="locked"><header><strong><i>▶</i> KhaKlong</strong><span>สตูดิโอคลิปสินค้า</span><small id="saved">บันทึกในเบราว์เซอร์เครื่องนี้</small></header>
 <main><div id="station"></div><section><div class="bar"><h1>ตารางสินค้า</h1><span id="count"></span><button id="add">＋ เพิ่ม 10 แถว</button></div>
-<p>วางลิงก์จากชีตได้หลายแถว · คลิกช่องรูปแล้วกด Ctrl+V · ยืนยัน Showcase หลังเพิ่มสินค้าบน TikTok แล้ว</p>
-<p id="productionInfo" role="status" style="color:#076e5d"></p><div class="scroll"><table><thead><tr><th>#</th><th>ลิงก์ TikTok</th><th>ลิงก์ Shopee</th><th>ชื่อสินค้า</th><th>สี / รุ่น</th><th>หมายเหตุ</th><th>รูปสินค้า</th><th>Showcase</th><th>ตรวจรูป</th><th>คลิป</th></tr></thead><tbody id="list"></tbody></table></div>
+<p>วางลิงก์สินค้า TikTok แล้วติ๊ก Showcase เพื่อเริ่มผลิตทันที · ตรวจลิงก์ Shopee พร้อมคลิปก่อนกดผ่าน</p>
+<label><input id="advanced" type="checkbox"> แสดงลิงก์ Shopee รุ่น รูป และหมายเหตุ</label><p id="productionInfo" role="status" style="color:#076e5d"></p><div class="scroll"><table><thead><tr><th>#</th><th>ลิงก์ TikTok</th><th>Shopee อัตโนมัติ</th><th>ชื่อสินค้า</th><th>สี / รุ่น</th><th>หมายเหตุ</th><th>รูปสินค้า</th><th>Showcase</th><th>ตรวจรูป</th><th>คลิป</th></tr></thead><tbody id="list"></tbody></table></div>
 <p id="info" role="status"></p></section>
 <dialog id="studio"><button class="exit" id="close">ปิด</button><h2 id="title"></h2><p id="detail"></p>
 <div id="preview"></div><a id="download" hidden>ดาวน์โหลดคลิป</a>
@@ -15,7 +16,7 @@
 <label>เสียงพากย์เพิ่มเติม<input type="file" id="voice" accept="audio/*"></label>
 <button id="render">รวมคลิปและส่งตรวจ</button><p id="render-info" role="status"></p></form></dialog>
 <dialog id="view"><button onclick="this.parentNode.close()">ปิด</button><img id="full" alt="รูปสินค้า"></dialog>
-</main><script src="team.js?v=poster1"></script></body></html>
+</main><script src="team.js?v=auto5"></script></body></html>
 
 
 

@@ -4,7 +4,7 @@ if(teamUser.level==='admin')names.add='＋ เพิ่มสินค้า'
 let tab='pending',items=[],deep=new URLSearchParams(location.search).get('job')
 function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
 function showChannels(parent,x,links=false){
- const labels={replaced:'เปลี่ยนเป็นเวอร์ชันใหม่',queued:'เข้าคิว',local:'รอเชื่อมมือถือ',android:'ไฟล์อยู่บน Android · ยังไม่โพสต์',submitting:'กำลังส่ง · ตรวจผลก่อนลองใหม่',submitted:'ส่งแล้ว · รอตรวจผล',posted:'โพสต์แล้ว',resolution:'ตรวจความละเอียด',check:'ตรวจสอบในแอป',cover_choice:'รอเลือกรูปปก'}
+ const labels={replaced:'เปลี่ยนเป็นเวอร์ชันใหม่',queued:'เข้าคิว',local:'รอเชื่อมมือถือ',android:'รอโพสต์อัตโนมัติ',preparing:'กำลังใส่ตะกร้าและตรวจคลิป',submitting:'กำลังส่ง · ตรวจผลก่อนลองใหม่',submitted:'ส่งแล้ว · รอตรวจผล',posted:'โพสต์แล้ว',resolution:'ตรวจความละเอียด',check:'ตรวจสอบในแอป',cover_choice:'รอเลือกรูปปก'}
  for(const channel of ['tiktok','shopee']){
  const state=x.delivery[channel];if(!state)continue
  const line=node('p',(channel==='tiktok'?'TikTok':'Shopee')+' · '+(labels[state]||'รอตรวจสอบ'))
@@ -25,7 +25,7 @@ function draw(){
  if(tab!==k||k==='add')continue
  if(!list.length)el('jobs').append(node('p','ยังไม่มีรายการในหมวดนี้'))
  for(const x of list){
- const btn=node('button',x.data.name||'สินค้า '+x.data.number)
+ const btn=node('button',x.data.name==='กำลังดึงข้อมูล TikTok'?'ค้นหาสินค้า · '+x.data.tiktok.slice(-26):x.data.name||'สินค้า '+x.data.number)
  btn.append(node('small',[x.data.variant,x.version?'v'+x.version:'',new Date(x.changed).toLocaleString('th-TH')].filter(Boolean).join(' · ')))
  if(x.delivery)showChannels(btn,x)
 
@@ -48,6 +48,7 @@ async function openJob(x){
  d.onclose=()=>{urls.forEach(URL.revokeObjectURL);d.replaceChildren()}
  d.replaceChildren(close,node('h2',x.data.name||'ตรวจงาน'),node('p',[x.data.variant,x.data.brief,x.verdict?.note].filter(Boolean).join(' · ')))
  if(x.data.targetPlatform==='shopee')d.append(node('strong','ตรวจเฉพาะ Shopee · TikTok โพสต์แล้ว'))
+ for(const [key,title] of [['tiktok','TikTok'],['shopee','Shopee']]){try{const u=new URL(x.data[key]);if(u.protocol==='https:'&&/(^|\.)(tiktok\.com|shopee\.co\.th)$/.test(u.hostname)){const a=node('a','ตรวจตะกร้า '+title+' '+(key==='shopee'?x.data.offerName||'':''));a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.style.display='block';d.append(a)}}catch{}}
  d.showModal()
  if(x.delivery)showChannels(d,x,true)
  if(Object.values(x.delivery||{}).includes('android')){const loc=node('p','ตำแหน่งไฟล์ในมือถือ · Movies/GadgetVideo/'+x.job);loc.style.overflowWrap='anywhere';d.append(loc)}
@@ -57,14 +58,14 @@ async function openJob(x){
  try{
  for(const [kind,title] of Object.entries(x.state==='product'?{image:'รูปสินค้า'}:{clip:'คลิป',cover:'รูปปก',voice:'เสียงพากย์'})){
  form.append(node('h3',title))
- if(x.parts[kind]){
+ if(x.parts?.[kind]){
  const file=await readMedia(x.job,kind,x.parts[kind])
  if(!form.isConnected)return
  const src=URL.createObjectURL(file);urls.push(src)
  const media=node(kind==='clip'?'video':kind==='voice'?'audio':'img','')
  media.src=src;media.controls=true;media.playsInline=true;media.onerror=()=>{msg.textContent='เครื่องนี้เปิดไฟล์ไม่ได้ กรุณาตรวจบนคอม'}
  form.append(media)
- }else form.append(node('p','ฟังจากเสียงที่รวมอยู่ในคลิปด้านบน'))
+ }else form.append(node('p',kind==='image'?'ดูรูปและหน้าปกเมื่อผลิตเสร็จ':'ฟังจากเสียงที่รวมอยู่ในคลิปด้านบน'))
  if(can){
  const select=node('select','');select.name=kind;select.required=true
  select.append(new Option('เลือกผลตรวจ'+title,''),new Option('ผ่าน','yes'),new Option('ส่งแก้','no'));form.append(select)
@@ -89,16 +90,11 @@ form.onsubmit=async e=>{
  e.preventDefault()
  const b=form.querySelector('button');b.disabled=true
  try{
- const data=Object.fromEntries(new FormData(form)),file=data.image;delete data.image
+ const data=Object.fromEntries(new FormData(form))
  function valid(value,domain){const u=new URL(value);return u.protocol==='https:'&&(u.hostname===domain||u.hostname.endsWith('.'+domain))&&u.pathname.length>1}
- if(!valid(data.tiktok,'tiktok.com')||!(valid(data.shopee,'shopee.co.th')||valid(data.shopee,'shope.ee')))throw Error('ตรวจสอบลิงก์สินค้าอีกครั้ง')
- notice('กำลังบันทึก…')
- const bitmap=await createImageBitmap(file),scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height))
- const c=document.createElement('canvas');c.width=bitmap.width*scale;c.height=bitmap.height*scale
- const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bitmap,0,0,c.width,c.height)
- const image=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.94))
- await sendMedia('product',{...data,id:crypto.randomUUID(),showcase:true},{image})
- form.reset();tab='product';notice('บันทึกสินค้าแล้ว');await reload()
+ if(!valid(data.tiktok,'tiktok.com'))throw Error('ตรวจลิงก์สินค้า TikTok')
+ await prodRPC('start',{data:{id:crypto.randomUUID(),name:'กำลังดึงข้อมูล TikTok',showcase:true,tiktok:data.tiktok,shopee:''}})
+ form.reset();tab='product';notice('เข้าคิวค้นหาสินค้าแล้ว');await reload()
  }catch(err){notice(err.message)}finally{b.disabled=false}
 }
 const push=el('push')

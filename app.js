@@ -32,7 +32,9 @@ function valid(link,domain){
  }catch{return false}
 }
 function check(row){
- if(!row.image)return 'รอรูป';
+ if(!row.tiktok)return 'รอลิงก์ TikTok';
+ if(!row.showcase)return 'รอ Showcase';
+ if(!row.image)return 'ค้นหาอัตโนมัติ';
  if(row.width<480||row.height<480)return 'รูปเล็ก · ตรวจซ้ำ';
  if(rows.some(x=>x!==row&&x.hash===row.hash))return 'รูปซ้ำ · ตรวจซ้ำ';
  if(!valid(row.tiktok,'tiktok.com'))return 'รอลิงก์ TikTok';
@@ -44,7 +46,7 @@ function refresh(){
  rows.forEach((row,i)=>{
   const cells=el('list').rows[i].cells;
   const box=cells[7].firstChild;
-  box.disabled=!valid(row.tiktok,'tiktok.com');
+  box.disabled=!!states.get(row.id)&&states.get(row.id).state!=='failed'||!valid(row.tiktok,'tiktok.com');
   box.checked=!!row.showcase;
   const status=check(row);
   if(status==='พร้อมผลิต')ready++;
@@ -82,6 +84,7 @@ function render(){
   const seq=tr.insertCell();seq.textContent=row.number;seq.title=row.by||teamUser.label;
   fields.forEach((field,j)=>{
    const input=document.createElement('input');
+   if(field==='name')input.placeholder='ดึงจาก TikTok';
    input.value=row[field]||'';
    input.setAttribute('aria-label',field+' '+row.number);
    input.oninput=()=>{update(row,field,input.value.trim());save(row);refresh()};
@@ -136,7 +139,7 @@ function render(){
   },true);
   const box=document.createElement('input');box.type='checkbox';
   box.setAttribute('aria-label','ยืนยัน Showcase '+row.number);
-  box.onchange=()=>{row.showcase=box.checked;save(row);refresh()};
+  box.onchange=()=>{row.showcase=box.checked;save(row);refresh();if(box.checked){if(!row.name&&!row.shopee)row.name="";startJob(row)}};
   tr.insertCell().append(box);
   tr.insertCell();
   const button=document.createElement('button');
