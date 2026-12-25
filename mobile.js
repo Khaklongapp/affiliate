@@ -3,6 +3,19 @@ const names={pending:'รอตรวจ',revise:'ส่งแก้',approved:'
 if(teamUser.level==='admin')names.add='＋ เพิ่มสินค้า'
 let tab='pending',items=[],deep=new URLSearchParams(location.search).get('job')
 function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+function showChannels(parent,x,links=false){
+ const labels={replaced:'เปลี่ยนเป็นเวอร์ชันใหม่',queued:'เข้าคิว',local:'รอเชื่อมมือถือ',android:'ไฟล์อยู่บน Android · ยังไม่โพสต์',submitting:'กำลังส่ง · ตรวจผลก่อนลองใหม่',submitted:'ส่งแล้ว · รอตรวจผล',posted:'โพสต์แล้ว',resolution:'ตรวจความละเอียด',check:'ตรวจสอบในแอป',cover_choice:'รอเลือกรูปปก'}
+ for(const channel of ['tiktok','shopee']){
+ const state=x.delivery[channel];if(!state)continue
+ const line=node('p',(channel==='tiktok'?'TikTok':'Shopee')+' · '+(labels[state]||'รอตรวจสอบ'))
+ line.style.color=state==='posted'?'#007958':'#865100'
+ if(links&&x.post_urls?.[channel]){
+ const url=new URL(x.post_urls[channel])
+ if(url.protocol==='https:'&&/(^|\.)(tiktok\.com|shopee\.co\.th|shp\.ee|shopee\.com)$/.test(url.hostname)){
+ const a=node('a','ดูโพสต์');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';line.append(' ',a)
+ }}
+ parent.append(line)
+ }}
 function draw(){
  el('tabs').replaceChildren();el('jobs').replaceChildren();el('new').hidden=tab!=='add'
  for(const [k,title] of Object.entries(names)){
@@ -14,8 +27,8 @@ function draw(){
  for(const x of list){
  const btn=node('button',x.data.name||'สินค้า '+x.data.number)
  btn.append(node('small',[x.data.variant,x.version?'v'+x.version:'',new Date(x.changed).toLocaleString('th-TH')].filter(Boolean).join(' · ')))
- if(x.delivery)btn.append(node('b',x.delivery.tiktok==='android'?'ส่งไฟล์ไป Android แล้ว · รอโพสต์':x.delivery.tiktok==='local'?'รอเชื่อม Android':'เข้าคิวโพสต์แล้ว'))
- if(x.delivery?.shopee==='resolution')btn.append(node('p','Shopee · กรุณาตรวจความละเอียดอย่างน้อย 540p'))
+ if(x.delivery)showChannels(btn,x)
+
  if(x.state==='revise'){const n=node('b','เข้าคิวแก้แล้ว');n.dataset.fix=x.data.id;btn.append(n)}
  if(x.state==='pending'&&x.data.corrected)btn.append(node('small','คำขอแก้ครั้งก่อน · '+x.data.corrected))
  if(x.verdict?.note)btn.append(node('small',x.verdict.note))
@@ -34,8 +47,10 @@ async function openJob(x){
  close.onclick=()=>d.close();close.className='exit'
  d.onclose=()=>{urls.forEach(URL.revokeObjectURL);d.replaceChildren()}
  d.replaceChildren(close,node('h2',x.data.name||'ตรวจงาน'),node('p',[x.data.variant,x.data.brief,x.verdict?.note].filter(Boolean).join(' · ')))
+ if(x.data.targetPlatform==='shopee')d.append(node('strong','ตรวจเฉพาะ Shopee · TikTok โพสต์แล้ว'))
  d.showModal()
- if(x.delivery?.tiktok==='android'){const loc=node('p','ตำแหน่งไฟล์ในมือถือ · Movies/GadgetVideo/'+x.job);loc.style.overflowWrap='anywhere';d.append(loc)}
+ if(x.delivery)showChannels(d,x,true)
+ if(Object.values(x.delivery||{}).includes('android')){const loc=node('p','ตำแหน่งไฟล์ในมือถือ · Movies/GadgetVideo/'+x.job);loc.style.overflowWrap='anywhere';d.append(loc)}
  const form=node('form',''),msg=node('p','กำลังรับไฟล์…')
  d.append(form,msg)
  const can=canReview&&x.state==='pending'
@@ -59,7 +74,7 @@ async function openJob(x){
  if(!can)return
  const note=node('textarea','');note.placeholder='หมายเหตุ · ระบุจุดแก้เมื่อไม่ผ่าน';note.maxLength=1500;note.name='note'
  const send=node('button','บันทึกผลตรวจ')
- form.append(note,node('p','เมื่อผ่านครบทั้ง 3 รายการ ระบบจะส่งเข้าคิวโพสต์ Shopee และ TikTok'),send)
+ form.append(note,node('p',x.data.targetPlatform==='shopee'?'เมื่อผ่านครบจะเข้าคิวเฉพาะ Shopee · ไม่โพสต์ TikTok ซ้ำ':'เมื่อผ่านครบทั้ง 3 รายการ ระบบจะส่งเข้าคิวโพสต์ Shopee และ TikTok'),send)
  form.onsubmit=async e=>{
  e.preventDefault();const data=Object.fromEntries(new FormData(form))
  if([data.clip,data.cover,data.voice].includes('no')&&!note.value.trim()){msg.textContent='กรุณาระบุจุดที่ต้องแก้';return}
@@ -101,5 +116,6 @@ push.onclick=async()=>{
 }
 reload();setInterval(()=>{if(!document.hidden&&!el('review').open&&tab!=='add')reload()},12000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()})
+
 
 
