@@ -5,6 +5,7 @@ const rpc=(op,payload)=>teamRPC(op,payload,undefined,'production')
 let filename='SKILL.md'
 function mode(){
  const s=el('body').value
+ if(/^name: shopee-video-th\s*$/m.test(s)&&s.includes('## บท 20 วินาที')){el('mode').textContent='เตรียมคำสั่ง 2 ฉาก × 10 วินาที พร้อมแนวทางบทพากย์และปก · ยังไม่ส่งให้ Meta AI';return true}
  const photo=/^engine:[ \t]*photo-video[ \t]*\r?$/mi.test(s)
  const duration=Number(s.match(/^seconds:\s*(\d+)\s*$/mi)?.[1]||16)
  el('mode').textContent=photo?'สร้างคลิปจากรูป · '+duration+' วินาที · ไม่มีเสียง':'เตรียมคำสั่งสำหรับ AI · ยังไม่สร้างคลิป'
