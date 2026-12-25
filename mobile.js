@@ -16,6 +16,8 @@ function draw(){
  btn.append(node('small',[x.data.variant,x.version?'v'+x.version:'',new Date(x.changed).toLocaleString('th-TH')].filter(Boolean).join(' · ')))
  if(x.delivery)btn.append(node('b',x.delivery.tiktok==='android'?'ส่งไฟล์ไป Android แล้ว · รอโพสต์':x.delivery.tiktok==='local'?'รอเชื่อม Android':'เข้าคิวโพสต์แล้ว'))
  if(x.delivery?.shopee==='resolution')btn.append(node('p','Shopee · กรุณาตรวจความละเอียดอย่างน้อย 540p'))
+ if(x.state==='revise'){const n=node('b','เข้าคิวแก้แล้ว');n.dataset.fix=x.data.id;btn.append(n)}
+ if(x.state==='pending'&&x.data.corrected)btn.append(node('small','คำขอแก้ครั้งก่อน · '+x.data.corrected))
  if(x.verdict?.note)btn.append(node('small',x.verdict.note))
  btn.onclick=()=>openJob(x);el('jobs').append(btn);if(x.state==='product'&&canReview)window.launchProduct(x,el('jobs'))
  }
@@ -62,7 +64,7 @@ async function openJob(x){
  e.preventDefault();const data=Object.fromEntries(new FormData(form))
  if([data.clip,data.cover,data.voice].includes('no')&&!note.value.trim()){msg.textContent='กรุณาระบุจุดที่ต้องแก้';return}
  send.disabled=true
- try{const r=await mobileRPC('decide',{job:x.job,version:x.version,...data});d.close();notice(r.status==='ผ่าน'?'ส่งเข้าคิวโพสต์แล้ว · ยังไม่ได้เผยแพร่':'ส่งกลับให้แก้ไขแล้ว');await reload()}
+ try{const r=await mobileRPC('decide',{job:x.job,version:x.version,...data});d.close();notice(r.status==='ผ่าน'?'ส่งเข้าคิวโพสต์แล้ว · ยังไม่ได้เผยแพร่':'เข้าคิวแก้แล้ว · จะส่งกลับให้ตรวจเมื่อเสร็จ');await reload()}
  catch{msg.textContent='บันทึกไม่ได้ กรุณาปิดแล้วตรวจเวอร์ชันล่าสุด';send.disabled=false}
  }
  }catch{msg.textContent='เปิดไฟล์ไม่ได้ กรุณาลองใหม่'}

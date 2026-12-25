@@ -1,6 +1,7 @@
 const prodRPC=(op,payload={})=>teamRPC(op,payload,undefined,'production')
 const states=new Map(),starting=new Set()
 function statusFor(job){
+ if(job?.state?.startsWith('fix_'))return ({fix_queue:'เข้าคิวแก้แล้ว',fix_prep:'กำลังเตรียมแก้',fix_ready:'รอสร้างคลิปใหม่',fix_edit:'รอรวมงานแก้',fix_render:'กำลังรวมงานแก้',fix_check:'ตรวจงานแก้บนคอม'})[job.state]||'กำลังแก้'
  if(job?.state==='voicing')return 'กำลังพากย์เสียง'
  if(job?.state==='voice_check')return 'ตรวจบทและเสียงบนคอม'
  if(job?.state?.startsWith('meta'))return ({meta_ready:'รอ Meta AI',meta1:'Meta AI · ฉาก 1/2',meta2:'Meta AI · ฉาก 2/2',meta_check:'ตรวจ Meta AI บนคอม',meta_draft:'รอพากย์เสียง'})[job.state]||'ตรวจสถานะ'
@@ -19,6 +20,7 @@ async function asPhoto(file){
 }
 async function startJob(row){
  const job=states.get(row.id),msg=el('productionInfo')
+ if(job?.state?.startsWith('fix_')){msg.textContent=statusFor(job);return}
  if(row.status==='รอตรวจ'||row.status==='ผ่าน'||(job?.state==='review'&&row.status!=='ต้องแก้')){location.href='/mobile.html';return}
  if(starting.has(row.id))return
  if(!row.name?.trim()){msg.textContent='แถว '+row.number+' · กรอกชื่อสินค้าก่อนเปิดงาน';return}
@@ -37,6 +39,7 @@ async function pull(){
  if(location.pathname!=='/mobile.html'&&window.gVTableReady){for(const r of rows){const j=list.find(x=>x.product===r.id);if(j&&el('productionInfo').textContent.startsWith('แถว '+r.number+' · '))el('productionInfo').textContent='แถว '+r.number+' · '+statusFor(j)+(j.capture==='failed'?' หรือแนบรูปเอง':'')}}
  states.clear();list.forEach(j=>states.set(j.product,j))
  if(location.pathname==='/mobile.html'){
+ for(const n of document.querySelectorAll('[data-fix]')){const j=states.get(n.dataset.fix);if(j)n.textContent='รุ่น '+j.seq+' · '+statusFor(j)}
  for(const btn of document.querySelectorAll('[data-launch]'))btn.textContent=statusFor(states.get(btn.dataset.launch))
  return
  }
