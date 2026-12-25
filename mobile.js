@@ -84,7 +84,7 @@ form.onsubmit=async e=>{
 }
 const push=el('push')
 push.hidden=!canReview
-if(navigator.serviceWorker)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)el('hint').hidden=true; if(navigator.serviceWorker)navigator.serviceWorker.register('/sw.js').catch(()=>{})
 push.onclick=async()=>{
  try{
  if(!window.PushManager||!window.Notification)throw Error('เปิดผ่านไอคอนบนหน้าจอโฮมก่อน')

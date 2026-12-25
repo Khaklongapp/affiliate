@@ -82,7 +82,7 @@ async function start(){
  }
  h.append(button('ออกจากระบบ',async()=>{sessionStorage.removeItem('gvsession');sessionStorage.removeItem('station');try{await request('logout')}finally{location.reload()}}))
  for(const path of (location.pathname==='/mobile.html'?['media','mobile']:['media','app','merge','station','workspace','review-sync'])){
- await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v=mobile1';s.onload=resolve;s.onerror=reject;document.body.append(s)})
+ await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v=mobile2';s.onload=resolve;s.onerror=reject;document.body.append(s)})
  }
  gate.remove();document.body.classList.remove('locked')
  setInterval(async()=>{try{const now=await request('me');if(now.level!==me.level)location.reload()}catch{document.body.classList.add('locked');location.reload()}},60000)

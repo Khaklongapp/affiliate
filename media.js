@@ -35,7 +35,7 @@ async function makeCover(clip){
  v.muted=true;v.playsInline=true
  try{
  await new Promise((ok,fail)=>{v.onloadeddata=ok;v.onerror=()=>fail(Error('อ่านคลิปไม่ได้'));v.src=url})
- const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight
+ if(!v.videoWidth)throw Error('วิดีโอไม่มีภาพ');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight
  c.getContext('2d').drawImage(v,0,0)
  return await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.94))
  }finally{URL.revokeObjectURL(url)}

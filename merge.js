@@ -22,6 +22,16 @@ let production=Promise.resolve(),waiting=0;byId('merge').onsubmit = event => {
   let audioContext, recorder, stream;
   el("info").textContent="กำลังผลิตแถว "+job.number+" · ในคิว "+waiting;
   try {
+    if(canReview&&sessionStorage.station){
+ const files=[input.clip1.files[0],input.clip2.files[0],input.voice.files[0]].filter(Boolean)
+ const meta=files.map((f,i)=>({size:f.size,seconds:Number(input['seconds'+(i+1)]?.value),offset:Number(input['offset'+(i+1)]?.value)}))
+ const r=await fetch('http://127.0.0.1:47831/render?data='+encodeURIComponent(JSON.stringify(meta)),{method:'POST',body:new Blob(files),headers:{Authorization:'Bearer '+sessionStorage.station,'X-Team':sessionStorage.gvsession}})
+ if(!r.ok)throw Error('ตรวจช่วงเวลาและการเชื่อมเครื่องผลิต')
+ const output=await r.blob()
+ await commit(job,'render',output,revision,files[2],input.chosenCover.files[0])
+ if(selected===jobId)info.textContent='FFmpeg รวมคลิปแล้ว'
+ return
+ }
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('เบราว์เซอร์นี้เปิดตัวรวมคลิปไม่ได้ ลอง Chrome หรือ Edge บนคอม');
     audioContext = new AudioContext();
     await audioContext.resume();
@@ -92,11 +102,12 @@ let production=Promise.resolve(),waiting=0;byId('merge').onsubmit = event => {
     }
     recorder.stop();
     const blob = await result;
+    if(blob.size<1500)throw Error('ไฟล์ไม่มีภาพ กรุณาเชื่อมเครื่องผลิตแล้วลองใหม่');
     if (!blob.size) throw new Error('ไฟล์ที่สร้างว่าง');
     await commit(job,'upload',blob,revision,voiceFile,input.chosenCover.files[0]);
 if(selected===jobId)info.textContent='รวมคลิปแล้วและเพิ่มเวอร์ชันใหม่ในคิวตรวจ';
   } catch(error) {
-    if(selected===jobId)info.textContent='รวมคลิปไม่สำเร็จ · '+(error.message||'ตรวจไฟล์แล้วลองอีกครั้ง');
+    job.sendState='รวมคลิปไม่สำเร็จ · '+error.message;save(job);if(selected===jobId)info.textContent='รวมคลิปไม่สำเร็จ · '+(error.message||'ตรวจไฟล์แล้วลองอีกครั้ง');
   } finally {
     if(recorder?.state==='recording')recorder.stop();
     media.forEach(element=>element.pause());
