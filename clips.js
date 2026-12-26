@@ -10,6 +10,7 @@ for(const [k,t] of Object.entries(tabs)){buttons[k]=btn(t,()=>{tab=k;draw(true)}
 const person=el('select');person.id='creator';person.setAttribute('aria-label','เลือกพนักงาน');person.onchange=()=>draw(true);search.placeholder='ชื่อพนักงาน คลิป หรือสินค้า';if(canReview)$('tabs').append(person);$('tabs').append(search)
 const name=x=>x.data.clipName||x.data.coverName||x.data.name||'คลิปสินค้า'
 const key=x=>x.data.id+'-'+x.version
+const coverKey=x=>x.job+'@'+x.changed
 const cache=new Map(),queue=[]
 let active=0
 function pump(){
@@ -19,7 +20,7 @@ function pump(){
  active++
  readMedia(x.job,'cover',x.parts.cover).then(blob=>{
  if(!img.isConnected)return
- const url=URL.createObjectURL(blob);cache.set(x.job,url);img.src=url
+ const url=URL.createObjectURL(blob);cache.set(coverKey(x),url);img.src=url
  }).catch(()=>img.alt='เปิดคลิปเพื่อดูภาพ').finally(()=>{active--;pump()})
  }
 }
@@ -172,7 +173,7 @@ function draw(force=false){
  if(!force&&list&&(sending.size||(document.activeElement?.tagName==='INPUT'&&table.contains(document.activeElement))))return
  stamp=sig;photoObserver.disconnect();observer.disconnect();queue.length=0
  grid.replaceChildren();table.tBodies[0].replaceChildren();table.hidden=!list
- for(const [k,v] of cache)if(!rows.some(x=>x.job===k)){URL.revokeObjectURL(v);cache.delete(k)}
+ for(const [k,v] of cache)if(!rows.some(x=>coverKey(x)===k)){URL.revokeObjectURL(v);cache.delete(k)}
  $('notice').textContent=rows.length?'':'ยังไม่มีรายการในหมวดนี้'
  for(const x of rows){
  if(list){libraryRow(x);continue}
@@ -180,7 +181,7 @@ function draw(force=false){
  art.className='art';info.className='info';actions.className='actions'
  if(x.parts?.cover){
  const img=el('img');img.alt=name(x);img.item=x;art.append(img)
- if(cache.has(x.job))img.src=cache.get(x.job);else observer.observe(img)
+ if(cache.has(coverKey(x)))img.src=cache.get(coverKey(x));else observer.observe(img)
  }else art.append(el('span',x.stage||'กำลังผลิต'))
  if(canReview&&x.state==='pending'){
  const top=el('div');top.className='reviewTop'
@@ -280,4 +281,5 @@ async function decide(x,part='',note=''){
 }
 reload();setInterval(()=>{if(!document.hidden&&!view.open&&!busy)reload()},12000)
 })()
+
 
