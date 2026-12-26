@@ -322,13 +322,35 @@ el('resetProducts').onclick=()=>{
  for(const row of fresh)store.add(row)
 }
 
-el('tablePush').onclick=async function(){
+const tableNotify=el('tablePush')
+let pushEpoch=0,pushBusy=false
+function setPushActive(active){
+ tableNotify.dataset.active=String(active)
+ tableNotify.textContent=active?'แจ้งเตือนแล้ว':'เปิดแจ้งเตือน'
+ tableNotify.disabled=active
+}
+async function restorePush(){
+ if(pushBusy)return
+ const n=++pushEpoch
+ try{
+ const sw=window.Notification?.permission==='granted'&&await navigator.serviceWorker?.getRegistration('/')
+ const sub=sw&&await sw.pushManager?.getSubscription()
+ const active=!!sub&&(await teamRPC('push_status',sub.toJSON(),undefined,true)).active===true
+ if(n===pushEpoch){setPushActive(active);el('pushMessage').textContent=''}
+ }catch{if(n===pushEpoch){setPushActive(false);el('pushMessage').textContent='ตรวจสถานะไม่ได้ ลองเปิดแจ้งเตือนอีกครั้ง'}}
+}
+if(['admin','supervisor'].includes(teamUser.level)){
+ restorePush()
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)restorePush()})
+ window.addEventListener('pageshow',e=>{if(e.persisted)restorePush()})
+}else tableNotify.hidden=true
+tableNotify.onclick=async function(){
  const msg=el('pushMessage')
  if(!navigator.serviceWorker||!window.Notification||!window.PushManager){
  msg.textContent='บน iPhone หรือ iPad ให้เพิ่มเว็บไปยังหน้าจอโฮม แล้วเปิดจากไอคอนเพื่อเปิดแจ้งเตือน หากใช้คอมให้ใช้เบราว์เซอร์ที่รองรับการแจ้งเตือน'
  return
  }
- this.disabled=true
+ pushBusy=true;pushEpoch++;this.disabled=true;this.textContent='กำลังเปิด…'
  msg.textContent='กำลังเปิดแจ้งเตือน…'
  try{
  if(await Notification.requestPermission()!=='granted'){
@@ -340,8 +362,8 @@ el('tablePush').onclick=async function(){
   const key='BMrUxIfRdRA0_NLr54OvMz9q7GYusnTUIvmTzzFA7CLyN3cFVrCiBsma_71shg0h883-U0Iyn8hD47ytwAbIsgI'.replaceAll('-','+').replaceAll('_','/')
  const sub=await sw.pushManager.getSubscription()||await sw.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key),x=>x.charCodeAt(0))})
  await teamRPC('subscribe',sub.toJSON(),undefined,true)
- this.textContent='เปิดแจ้งเตือนแล้ว'
+ setPushActive(true)
  msg.textContent='เครื่องนี้จะรับแจ้งเตือนเมื่อมีคลิปพร้อมตรวจ'
  }catch{msg.textContent='ลงทะเบียนแจ้งเตือนไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง'}
- finally{this.disabled=false}
+ finally{pushBusy=false;if(this.dataset.active!=='true')setPushActive(false)}
 }
