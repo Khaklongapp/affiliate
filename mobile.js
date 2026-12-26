@@ -4,7 +4,7 @@ if(teamUser.level==='admin')names.add='＋ เพิ่มสินค้า'
 let tab='pending',items=[],deep=new URLSearchParams(location.search).get('job')
 function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
 function showChannels(parent,x,links=false){
- const labels={replaced:'เปลี่ยนเป็นเวอร์ชันใหม่',queued:'เข้าคิว',local:'รอเชื่อมมือถือ',android:'รอโพสต์อัตโนมัติ',preparing:'กำลังใส่ตะกร้าและตรวจคลิป',submitting:'กำลังส่ง · ตรวจผลก่อนลองใหม่',submitted:'ส่งแล้ว · รอตรวจผล',posted:'โพสต์แล้ว',resolution:'ตรวจความละเอียด',check:'ตรวจสอบในแอป',cover_choice:'รอเลือกรูปปก'}
+ const labels={replaced:'เปลี่ยนเป็นเวอร์ชันใหม่',queued:'เข้าคิว',local:'รอเชื่อมมือถือ',android:'พักการโพสต์',preparing:'กำลังใส่ตะกร้าและตรวจคลิป',submitting:'กำลังส่ง · ตรวจผลก่อนลองใหม่',submitted:'ส่งแล้ว · รอตรวจผล',posted:'โพสต์แล้ว',resolution:'ตรวจความละเอียด',check:'ตรวจสอบในแอป',cover_choice:'รอเลือกรูปปก'}
  for(const channel of ['tiktok','shopee']){
  const state=x.delivery[channel];if(!state)continue
  const line=node('p',(channel==='tiktok'?'TikTok':'Shopee')+' · '+(labels[state]||'รอตรวจสอบ'))
@@ -77,12 +77,12 @@ async function openJob(x){
  if(!can)return
  const note=node('textarea','');note.placeholder='หมายเหตุ · ระบุจุดแก้เมื่อไม่ผ่าน';note.maxLength=1500;note.name='note'
  const send=node('button','บันทึกผลตรวจ')
- form.append(note,node('p',x.data.targetPlatform==='shopee'?'เมื่อผ่านครบจะเข้าคิวเฉพาะ Shopee · ไม่โพสต์ TikTok ซ้ำ':'เมื่อผ่านครบทั้ง 3 รายการ ระบบจะส่งเข้าคิวโพสต์ Shopee และ TikTok'),send)
+ form.append(note,node('p',x.data.targetPlatform==='shopee'?'ผ่านแล้วเก็บเข้าคลัง':'ผ่านแล้วเก็บเข้าคลัง ยังไม่เผยแพร่'),send)
  form.onsubmit=async e=>{
  e.preventDefault();const data=Object.fromEntries(new FormData(form))
  if([data.clip,data.cover,data.voice].includes('no')&&!note.value.trim()){msg.textContent='กรุณาระบุจุดที่ต้องแก้';return}
  send.disabled=true
- try{const r=await mobileRPC('decide',{job:x.job,version:x.version,...data});d.close();notice(r.status==='ผ่าน'?'ผ่านแล้ว · ระบบจะโพสต์และปักตะกร้าอัตโนมัติ':'เข้าคิวแก้แล้ว · จะส่งกลับให้ตรวจเมื่อเสร็จ');await reload()}
+ try{const r=await mobileRPC('decide',{job:x.job,version:x.version,...data});d.close();notice(r.status==='ผ่าน'?'บันทึกเข้าคลังแล้ว':'เข้าคิวแก้แล้ว · จะส่งกลับให้ตรวจเมื่อเสร็จ');await reload()}
  catch{msg.textContent='บันทึกไม่ได้ กรุณาปิดแล้วตรวจเวอร์ชันล่าสุด';send.disabled=false}
  }
  }catch{msg.textContent='เปิดไฟล์ไม่ได้ กรุณาลองใหม่'}

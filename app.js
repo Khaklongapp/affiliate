@@ -116,6 +116,7 @@ function render(){
     td.append(b)
    }
   });
+  if(row.clipName){const title=document.createElement('small');title.textContent='✓ '+row.clipName;tr.cells[3].append(title)}
   const cell=tr.insertCell();
   cell.tabIndex=0;cell.className='picture';
   cell.onclick=()=>cell.focus();
@@ -221,3 +222,23 @@ coverButton.onclick=()=>{
 
 
 
+
+el('batch').onclick=async function(){
+ this.disabled=true
+ try{
+ await pull()
+ const seen=new Set(rows.filter(r=>states.has(r.id)||r.status).map(r=>r.tiktok))
+ const selected=rows.filter((r,i)=>{
+ if(el('list').rows[i].hidden||!valid(r.tiktok,'tiktok.com')||seen.has(r.tiktok)||states.has(r.id)||r.status)return false
+ seen.add(r.tiktok);return true
+ })
+ if(!selected.length){el('productionInfo').textContent='ยังไม่มีลิงก์ใหม่ในแถวที่แสดง';return}
+ if(!confirm('ยืนยันว่าเพิ่มสินค้าใน Showcase แล้วและเริ่มผลิต '+selected.length+' คลิป จากแถว '+selected.map(r=>r.number).join(', ')+' ใช่ไหม'))return
+ let count=0
+ for(const row of selected){
+ row.showcase=true;save(row);await startJob(row)
+ if(states.has(row.id))count++
+ }
+ el('productionInfo').textContent='เข้าคิวแล้ว '+count+' จาก '+selected.length+' แถว · ติดตามในหน้าทำและตรวจคลิป'
+ }catch{el('productionInfo').textContent='ตรวจคิวไม่สำเร็จ ลองใหม่อีกครั้ง'}finally{this.disabled=false}
+}

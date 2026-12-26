@@ -1,0 +1,23 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ห้องตรวจคลิป · GadgetVideo</title>
+<link rel="stylesheet" href="styles.css"><style>
+body{margin:0;background:#101418;color:#eff4f4;font-family:system-ui,sans-serif}
+header{flex-wrap:wrap;background:#171e24;gap:12px}header a{text-decoration:none}header button{font-size:13px}
+main{max-width:1560px;margin:auto;padding:clamp(14px,3vw,46px)}h1{font-size:clamp(24px,3vw,36px);margin:0;color:white}
+main p,main small,#notice{color:#a5b6bf}nav,.actions,.tools2{display:flex;gap:7px;align-items:center;flex-wrap:wrap}nav{margin:20px 0}
+main button,#viewer button{font:inherit;font-size:14px;cursor:pointer;padding:8px 12px;border-radius:10px;background:#27313a;color:white;border:1px solid #35404b;white-space:nowrap}
+main button:hover,#viewer button:hover{filter:brightness(1.2)}main .yes,#viewer .yes,nav button.active{background:#67edbf;color:#092c24;border-color:transparent;font-weight:700}
+#query{margin-left:auto;background:#171f26;color:white;border:1px solid #39444b;border-radius:10px;padding:10px 15px;font:inherit;max-width:100%}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(226px,1fr));gap:18px;margin-top:15px}
+article{background:#1a2128;border:1px solid #2c353d;border-radius:16px;overflow:hidden}
+.art{position:relative;aspect-ratio:9/15;background:linear-gradient(150deg,#314450,#19232d);display:grid;place-items:center;cursor:pointer}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.art b{position:absolute;top:10px;left:10px;border-radius:20px;background:#142129e8;color:#fff;padding:4px 10px;font-size:12px}.art b.pending{background:#6cf1c0;color:#083729}
+.info{padding:12px}.info h3{color:white;margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.actions{margin-top:12px;flex-wrap:nowrap}.actions button{flex:1;padding:8px 4px}
+#viewer{background:#19222a;color:white;border:none;border-radius:16px;width:min(440px,94vw);padding:16px;max-height:94dvh;overflow:auto}#viewer::backdrop{background:#05090dd9}#viewer video{width:100%;max-height:55dvh;background:black;border-radius:10px}#viewer textarea{width:100%;font:inherit;padding:10px;margin-top:8px}#viewer h3{color:white;margin:10px 0}#viewer select{font:inherit;padding:6px}#close{float:right}
+.listbox{overflow:auto}#library{width:100%;min-width:620px;color:white;background:#19222a}#library td{height:auto;padding:12px;border-color:#374048;text-align:left;background:#19222a}#library th{position:static;width:auto}#library a{color:#78e6ce}
+@media(max-width:560px){#cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.info{padding:8px}.actions{gap:4px}.actions button{font-size:12px}.info h3{font-size:14px}#query{width:100%}header{padding:12px}}
+</style></head><body class="locked"><header><strong>▶ GadgetVideo</strong></header><main>
+<h1>ห้องตรวจคลิป</h1><p>ผลิตต่อเนื่องจากตารางสินค้า · กดผ่านเพื่อเก็บเข้าคลังโดยยังไม่โพสต์</p>
+<nav id="tabs"></nav><div id="notice" role="status">กำลังโหลดคิว…</div><div id="cards"></div>
+<div class="listbox"><table id="library" hidden><thead><tr><th>ชื่อคลิป</th><th>สินค้า</th><th>วันที่ผ่าน</th><th>ไฟล์</th></tr></thead><tbody></tbody></table></div>
+<dialog id="viewer"><button id="close">ปิด</button><h3 id="title"></h3><div id="player"></div><div id="controls"></div><p id="message" role="status"></p></dialog>
+</main><script src="team.js?v=lib1"></script></body></html>

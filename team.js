@@ -131,7 +131,7 @@ async function start(){
  try{
  const me=window.teamUser=await request('me')
  window.canReview=me.level!=='staff'
- const h=document.querySelector('header');if(location.pathname!=='/mobile.html'){const a=node('a','ตรวจงานบนมือถือ ↗');a.href='/mobile.html';a.style.color='#83edcf';h.append(a)}
+ const h=document.querySelector('header');const library=node('a',location.pathname==='/clips.html'?'ตารางสินค้า':'ทำและตรวจคลิป');library.href=location.pathname==='/clips.html'?'/':'/clips.html';library.style.color='#83edcf';h.append(library);if(location.pathname!=='/mobile.html'){const a=node('a','ตรวจงานบนมือถือ ↗');a.href='/mobile.html';a.style.color='#83edcf';h.append(a)}
  h.append(node('span',me.label+' · '+levels[me.level]))
  h.append(button(me.username?'บัญชีของฉัน':'ตั้งชื่อผู้ใช้',()=>editAccount(me)))
  if(me.level==='admin'){const link=node('a','จัดการ Skill');link.href='/skills.html';link.style.color='#83edcf';h.append(link);
@@ -139,8 +139,8 @@ async function start(){
  h.append(button('จัดการพนักงาน',manage))
  }
  h.append(button('ออกจากระบบ',async()=>{forget();sessionStorage.removeItem('station');try{await request('logout')}finally{location.reload()}}))
- for(const path of (location.pathname==='/skills.html'?['skills']:location.pathname==='/mobile.html'?['media','production','mobile']:['media','production','app','merge','station','workspace','review-sync'])){
- await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v=auto6';s.onload=resolve;s.onerror=reject;document.body.append(s)})
+ for(const path of (location.pathname==='/clips.html'?['media','clips']:location.pathname==='/skills.html'?['skills']:location.pathname==='/mobile.html'?['media','production','mobile']:['media','production','app','merge','station','workspace','review-sync'])){
+ await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v=lib1';s.onload=resolve;s.onerror=reject;document.body.append(s)})
  }
  gate.remove();document.body.classList.remove('locked')
  setInterval(async()=>{try{const now=await request('me');if(now.level!==me.level)location.reload()}catch{document.body.classList.add('locked');location.reload()}},60000)

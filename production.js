@@ -5,7 +5,7 @@ function statusFor(job){
  if(job?.state==='voicing')return 'กำลังพากย์ด้วย VoxCPM2'
  if(job?.state==='voice_check')return 'ตรวจบทและเสียงบนคอม'
  if(job?.state?.startsWith('meta'))return ({meta_ready:'รอ Meta AI',meta1:'Meta AI · ฉาก 1/2',meta2:'Meta AI · ฉาก 2/2',meta_check:'ตรวจ Meta AI บนคอม',meta_draft:'รอพากย์เสียง'})[job.state]||'ตรวจสถานะ'
- if(job?.state==='failed'&&job.capture==='failed')return 'ตรวจลิงก์หรือรุ่น Shopee · ลองใหม่'
+ if(job?.state==='failed'&&job.capture==='failed')return 'ตรวจลิงก์ TikTok · ลองใหม่'
  if(job?.state==='waiting'&&!job.photo&&!job.capture)return 'ค้นหาสินค้าอัตโนมัติ'
  if(!job)return 'เปิดงาน'
  if(job.state==='waiting'&&!job.photo&&job.capture)return job.capture==='failed'?'ดึงรูปไม่ได้ · ลองอีกครั้ง':'รอดึงรูป Shopee'
@@ -23,7 +23,7 @@ async function asPhoto(file){
 async function startJob(row){
  const job=states.get(row.id),msg=el('productionInfo')
  if(job?.state?.startsWith('fix_')){msg.textContent=statusFor(job);return}
- if(row.status==='รอตรวจ'||row.status==='ผ่าน'||(job?.state==='review'&&row.status!=='ต้องแก้')){location.href='/mobile.html';return}
+ if(row.status==='รอตรวจ'||row.status==='ผ่าน'||(job?.state==='review'&&row.status!=='ต้องแก้')){location.href='/clips.html';return}
  if(starting.has(row.id))return
  if(!row.showcase||!valid(row.tiktok,'tiktok.com')){msg.textContent='แถว '+row.number+' · ใส่ลิงก์ TikTok และติ๊ก Showcase';return}
  if(job?.state?.startsWith('meta')){msg.textContent=statusFor(job);return}
@@ -31,7 +31,7 @@ async function startJob(row){
  starting.add(row.id);refresh()
  try{
  const data=Object.fromEntries(['id','number',...fields,'coverName','coverFeature','coverPlace','showcase'].map(k=>[k,row[k]]))
- if(!data.name||!data.shopee)data.name='กำลังดึงข้อมูล TikTok'
+ if(!data.name||!row.image)data.name='กำลังดึงข้อมูล TikTok'
  const j=await prodRPC('start',{data,photo:data.name==='กำลังดึงข้อมูล TikTok'?null:await asPhoto(row.image)})
  states.set(row.id,j)
  msg.textContent='แถว '+row.number+' · '+statusFor(j)+(!j.photo&&!j.capture?' · รอค้นหา':'')+(!j.guide?' · งานจะเริ่มเมื่อ Admin อัปโหลด Skill':'')
@@ -53,8 +53,8 @@ async function pull(){
    const j=states.get(r.id)
    if(j?.state!=='review'||r.clip)continue
    const x=data.find(t=>t.id===r.id)
-   if(x&&x.version===j.seq&&(x.status!==r.status||x.version!==r.version)){
-    Object.assign(r,{name:x.name||r.name,shopee:x.shopee||r.shopee,version:x.version,status:x.status,revision:x.revision,note:x.note});save(r);render()
+   if(x&&x.version===j.seq&&(x.status!==r.status||x.version!==r.version||x.clipName!==r.clipName)){
+    Object.assign(r,{clipName:x.clipName,name:x.name||r.name,shopee:x.shopee||r.shopee,version:x.version,status:x.status,revision:x.revision,note:x.note});save(r);render()
    }
   }
  }
@@ -69,7 +69,7 @@ if(location.pathname==='/mobile.html'){
  if(j?.state?.startsWith('meta')){document.getElementById('notice').textContent=statusFor(j);return}
  if(j?.state==='review'){document.querySelector('#tabs button')?.click();return}
  button.disabled=true
- try{const data={...item.data};if(j?.capture==='failed'&&j.state==='failed'){const link=prompt('ระบุลิงก์ Shopee ของรุ่นเดียวกัน หรือเว้นว่างเพื่อค้นหาใหม่',data.shopee||'');if(link===null)return;data.shopee=link.trim()}
+ try{const data={...item.data}
  const r=await prodRPC('start',{data});states.set(item.data.id,r);button.textContent=statusFor(r);document.getElementById('notice').textContent=item.data.name+' · '+button.textContent}
  catch(e){document.getElementById('notice').textContent=e.message}finally{button.disabled=false}
  }
