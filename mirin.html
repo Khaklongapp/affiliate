@@ -1,0 +1,23 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Mirin · GadgetVideo</title>
+<style>body{background:#102c3e;color:white;font:18px system-ui;display:grid;place-items:center;min-height:90vh;text-align:center}strong{color:#83edcf}p{max-width:340px}</style>
+<main><strong>▶ GadgetVideo</strong><p id="msg">กำลังเปิดตารางสินค้า…</p></main>
+<script>
+(async()=>{
+const msg=document.getElementById('msg')
+const code=location.hash.slice(1).trim()
+if(!/^[a-f0-9]{64}$/.test(code)){msg.textContent='ลิงก์ไม่ครบ กรุณาเปิดลิงก์ต้นฉบับที่มีรหัสหลังเครื่องหมาย #';return}
+try{
+sessionStorage.setItem('gvTest','1');localStorage.setItem('gvTest','1')
+sessionStorage.removeItem('gvTest');localStorage.removeItem('gvTest')
+}catch{msg.textContent='กรุณาอนุญาตให้ Safari เก็บข้อมูลเว็บไซต์';return}
+try{
+const result=await fetch('https://ydguqqlktbvssjsoxrsv.supabase.co/rest/v1/rpc/gv_staff_pass',{method:'POST',headers:{apikey:'sb_publishable_s_7d-CsObtAr6gTuRuTnog_aR2h1IlB','Content-Type':'application/json'},body:JSON.stringify({code}),cache:'no-store'})
+const value=await result.json()
+if(!result.ok||!/^[a-f0-9]{64}$/.test(value.token)){msg.textContent=value.message==='invalid'?'ลิงก์ถูกยกเลิกหรือบัญชีพนักงานถูกระงับ':'ระบบยังไม่พร้อม กรุณารีเฟรชอีกครั้ง';return}
+sessionStorage.removeItem('station')
+localStorage.gvsession=value.token
+sessionStorage.gvsession=value.token
+location.replace('/')
+}catch{msg.textContent='เชื่อมต่อไม่ได้ กรุณารีเฟรชหน้านี้เพื่อลองอีกครั้ง'}
+})()
+</script></html>
