@@ -105,7 +105,7 @@ function libraryRow(x){
  input.type='url';input.placeholder='วางลิงก์สินค้า Shopee';input.value=drafts.get(x.job)??x.data.shopee??''
  input.setAttribute('aria-label','ลิงก์ Shopee '+name(x))
  links.append(input,save,status)
- const actions=tr.insertCell(),buttons={}
+ const actions=tr.insertCell(),buttons={},checks={},views={}
  actions.className='publishButtons'
  if(tab==='posts')platformStatus(tr,x)
  const state=k=>x.delivery?.[k]
@@ -114,11 +114,32 @@ function libraryRow(x){
  const wait=sending.has(x.job)
  input.disabled=!!locked('shopee')||wait
  save.disabled=input.disabled||!input.value.trim()||input.value.trim()===(x.data.shopee||'')
- for(const k of ['shopee','tiktok'])buttons[k].disabled=!!locked(k)||wait||!(k==='shopee'?input.value.trim():x.data.tiktok)
+ for(const k of ['shopee','tiktok']){
+ const link=k==='shopee'?input.value.trim():x.data.tiktok
+ const ok=!!link&&link===x.link_ok?.[k]&&link===x.data[k]
+ checks[k].textContent=ok?'✓ ผ่านลิงก์แล้ว':'ผ่านลิงก์'
+ checks[k].disabled=ok||!!locked(k)||wait||!link||link!==x.data[k]
+ views[k].disabled=!link||!/^https:\/\//i.test(link)
+ buttons[k].disabled=!!locked(k)||wait||!ok
+ }
  }
  for(const k of ['shopee','tiktok']){
  const box=el('div'),b=buttons[k]=btn(k==='shopee'?'Shopee':'TikTok',()=>send(k),k)
- box.append(b,el('small',stages[state(k)]||(x.old?'รุ่นเก่า':locked(k)?'ไม่พร้อมส่ง':'')));actions.append(box)
+ box.append(b,el('small',stages[state(k)]||(x.old?'รุ่นเก่า':locked(k)?'ไม่พร้อมส่ง':'')));const label=b.textContent
+ b.textContent='โพสต์ '+label
+ views[k]=btn('เปิด '+label,()=>window.open(k==='shopee'?input.value.trim():x.data.tiktok,'_blank','noopener,noreferrer'))
+ checks[k]=btn('ผ่านลิงก์',async()=>{
+ const link=x.data[k]
+ if(!link||checks[k].disabled||!confirm('ตรวจสินค้าและรุ่นตรงแล้ว ยืนยันผ่านลิงก์ '+label+'?\n'+link+'\nยังไม่โพสต์คลิป'))return
+ sending.add(x.job);refresh()
+ try{
+ const res=await mobileRPC('approve_link',{job:x.job,version:x.version,kind:k,link,previous:x.data.shopee||''})
+ if(res.state!=='verified')throw Error()
+ x.link_ok={...x.link_ok,[k]:link};status.textContent='ผ่านลิงก์ '+label+' แล้ว ยังไม่โพสต์'
+ }catch{status.textContent='ตรวจสอบลิงก์ล่าสุดแล้วลองอีกครั้ง'}
+ finally{sending.delete(x.job);refresh()}
+ })
+ box.append(views[k],checks[k]);actions.append(box)
  }
  input.oninput=()=>{drafts.set(x.job,input.value);status.textContent='ยังไม่บันทึก';refresh()}
  input.onkeydown=e=>{if(e.key==='Enter'&&!save.disabled)save.click()}
@@ -127,7 +148,8 @@ function libraryRow(x){
  if(sending.has(x.job)||locked(k))return
  const link=k==='shopee'?input.value.trim():x.data.tiktok
  if(k==='shopee'&&!/^https:\/\/(?:s\.shopee\.co\.th\/[a-z0-9]+\/?|shopee\.co\.th\/(?:(?:product|opaanlp)\/\d+\/\d+|[^?#]+-i\.\d+\.\d+)\/?)(?:[?#]\S*)?$/i.test(link)){status.textContent='กรุณาวางลิงก์หน้าสินค้า Shopee';return}
- if(!only&&!confirm('โพสต์สาธารณะบน '+buttons[k].textContent+' พร้อมปักตะกร้า?\n'+name(x)+'\n'+link+'\nถ้ามือถือออฟไลน์ ระบบจะส่งเมื่อเชื่อมต่อ'))return
+ if(!only&&buttons[k].disabled)return
+ if(!only&&!confirm('โพสต์สาธารณะบน '+(k==='shopee'?'Shopee':'TikTok')+' พร้อมปักตะกร้า?\n'+name(x)+'\n'+link+'\nถ้ามือถือออฟไลน์ ระบบจะส่งเมื่อเชื่อมต่อ'))return
  sending.add(x.job);refresh();status.textContent='กำลังบันทึก…'
  try{
  const r=await mobileRPC(only?'save_link':'publish_one',{job:x.job,version:x.version,kind:k,link,previous:x.data.shopee||''})
@@ -145,7 +167,7 @@ function draw(force=false){
  const list=tab==='list'||tab==='posts'
  $('trackingTitle').hidden=tab!=='posts'
  const rows=filtered.filter(x=>x.state===(list?'approved':tab)&&[x.creator_label,name(x),x.data.name,x.data.tiktok].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
- const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x),x.delivery,x.post_urls,x.data.shopee,x.old]))
+ const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x),x.delivery,x.post_urls,x.link_ok,x.data.tiktok,x.data.shopee,x.old]))
  if(!force&&sig===stamp)return
  if(!force&&list&&(sending.size||(document.activeElement?.tagName==='INPUT'&&table.contains(document.activeElement))))return
  stamp=sig;photoObserver.disconnect();observer.disconnect();queue.length=0
