@@ -99,19 +99,7 @@ form.onsubmit=async e=>{
  form.reset();tab='product';notice('เข้าคิวค้นหาสินค้าแล้ว');await reload()
  }catch(err){notice(err.message)}finally{b.disabled=false}
 }
-const push=el('push')
-push.hidden=!canReview
-if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)el('hint').hidden=true; if(navigator.serviceWorker)navigator.serviceWorker.register('/sw.js').catch(()=>{})
-push.onclick=async()=>{
- try{
- if(!window.PushManager||!window.Notification)throw Error('เปิดผ่านไอคอนบนหน้าจอโฮมก่อน')
- if(await Notification.requestPermission()!=='granted')throw Error('กรุณาอนุญาตการแจ้งเตือนในตั้งค่า')
- const sw=await navigator.serviceWorker.ready
- const key='BMrUxIfRdRA0_NLr54OvMz9q7GYusnTUIvmTzzFA7CLyN3cFVrCiBsma_71shg0h883-U0Iyn8hD47ytwAbIsgI'.replaceAll('-','+').replaceAll('_','/')
- const sub=await sw.pushManager.getSubscription()||await sw.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key),x=>x.charCodeAt(0))})
- await mobileRPC('subscribe',sub.toJSON());push.textContent='เปิดแจ้งเตือนแล้ว';notice('รับแจ้งเตือนเมื่อมีคลิปใหม่')
- }catch(e){notice(e.message)}
-}
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)el('hint').hidden=true
 reload();setInterval(()=>{if(!document.hidden&&!el('review').open&&tab!=='add')reload()},12000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()})
 
