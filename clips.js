@@ -106,6 +106,7 @@ function libraryRow(x){
  input.type='url';input.placeholder='วางลิงก์สินค้า Shopee';input.value=drafts.get(x.job)??x.data.shopee??''
  input.setAttribute('aria-label','ลิงก์ Shopee '+name(x))
  links.append(input,save,status)
+ if(!x.data.shopee)status.textContent='รอลิงก์ Shopee · หากหาไม่พบให้วางลิงก์เอง'
  const actions=tr.insertCell(),buttons={},checks={},views={}
  actions.className='publishButtons'
  if(tab==='posts')platformStatus(tr,x)
@@ -121,12 +122,12 @@ function libraryRow(x){
  checks[k].textContent=ok?'✓ ผ่านลิงก์แล้ว':'ผ่านลิงก์'
  checks[k].disabled=ok||!!locked(k)||wait||!link||link!==x.data[k]
  views[k].disabled=!link||!/^https:\/\//i.test(link)
- buttons[k].disabled=!!locked(k)||wait||!ok
+ buttons[k].disabled=!!locked(k)||wait||!ok||!x.data.shopee||!x.data.tiktok
  }
  }
  for(const k of ['shopee','tiktok']){
  const box=el('div'),b=buttons[k]=btn(k==='shopee'?'Shopee':'TikTok',()=>send(k),k)
- box.append(b,el('small',stages[state(k)]||(x.old?'รุ่นเก่า':locked(k)?'ไม่พร้อมส่ง':'')));const label=b.textContent
+ box.append(b,el('small',stages[state(k)]||(x.old?'รุ่นเก่า':locked(k)?'ไม่พร้อมส่ง':!x.data.shopee?'รอลิงก์ Shopee':'อัตโนมัติ')));const label=b.textContent
  b.textContent='โพสต์ '+label
  views[k]=btn('เปิด '+label,()=>window.open(k==='shopee'?input.value.trim():x.data.tiktok,'_blank','noopener,noreferrer'))
  checks[k]=btn('ผ่านลิงก์',async()=>{
@@ -140,7 +141,7 @@ function libraryRow(x){
  }catch{status.textContent='ตรวจสอบลิงก์ล่าสุดแล้วลองอีกครั้ง'}
  finally{sending.delete(x.job);refresh()}
  })
- box.append(views[k],checks[k]);actions.append(box)
+ box.append(views[k]);if(state(k)==='check')box.append(checks[k]);else b.hidden=true;actions.append(box)
  }
  input.oninput=()=>{drafts.set(x.job,input.value);status.textContent='ยังไม่บันทึก';refresh()}
  input.onkeydown=e=>{if(e.key==='Enter'&&!save.disabled)save.click()}
@@ -156,7 +157,7 @@ function libraryRow(x){
  const r=await mobileRPC(only?'save_link':'publish_one',{job:x.job,version:x.version,kind:k,link,previous:x.data.shopee||''})
  if(k==='shopee'){drafts.delete(x.job);x.data.shopee=link}
  if(!only){x.delivery={...x.delivery,[k]:r.state};buttons[k].nextSibling.textContent=stages[r.state];if(tab==='posts'&&tr.isConnected){tr.lastElementChild.remove();platformStatus(tr,x)}}
- status.textContent=only?'บันทึกแล้ว':'เข้าคิวแล้ว'
+ status.textContent=only?'บันทึกแล้ว · ระบบตรวจและเข้าคิวอัตโนมัติ':'เข้าคิวแล้ว'
  }catch{status.textContent='ส่งไม่สำเร็จ ตรวจลิงก์และสถานะล่าสุดก่อนลองใหม่'}
  finally{sending.delete(x.job);refresh()}
  }
