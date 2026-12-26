@@ -7,7 +7,7 @@ let all=[],tab='pending',stamp='',busy=false,loading=false,token=0
 const search=el('input');search.id='query';search.placeholder='ค้นหาชื่อคลิปหรือสินค้า';search.oninput=()=>draw(true)
 const buttons={}
 for(const [k,t] of Object.entries(tabs)){buttons[k]=btn(t,()=>{tab=k;draw(true)});$('tabs').append(buttons[k])}
-$('tabs').append(search)
+const person=el('select');person.id='creator';person.setAttribute('aria-label','เลือกพนักงาน');person.onchange=()=>draw(true);search.placeholder='ชื่อพนักงาน คลิป หรือสินค้า';if(canReview)$('tabs').append(person);$('tabs').append(search)
 const name=x=>x.data.clipName||x.data.coverName||x.data.name||'คลิปสินค้า'
 const key=x=>x.data.id+'-'+x.version
 const cache=new Map(),queue=[]
@@ -26,10 +26,11 @@ function pump(){
 const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);queue.push([e.target,e.target.item])}pump()},{rootMargin:'280px'})
 const when=x=>x.changed?new Date(x.changed).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''
 function draw(force=false){
- for(const k in tabs){buttons[k].textContent=tabs[k]+(k==='list'?'':'  '+all.filter(x=>x.state===k).length);buttons[k].classList.toggle('active',tab===k)}
+ const filtered=all.filter(x=>!person.value||x.creator===person.value)
+ for(const k in tabs){buttons[k].textContent=tabs[k]+(k==='list'?'':'  '+filtered.filter(x=>x.state===k).length);buttons[k].classList.toggle('active',tab===k)}
  const list=tab==='list'
- const rows=all.filter(x=>x.state===(list?'approved':tab)&&[name(x),x.data.name,x.data.tiktok].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
- const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,name(x)]))
+ const rows=filtered.filter(x=>x.state===(list?'approved':tab)&&[x.creator_label,name(x),x.data.name,x.data.tiktok].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
+ const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x)]))
  if(!force&&sig===stamp)return
  stamp=sig;observer.disconnect();queue.length=0
  grid.replaceChildren();table.tBodies[0].replaceChildren();table.hidden=!list
@@ -40,6 +41,7 @@ function draw(force=false){
  const tr=table.tBodies[0].insertRow()
  tr.insertCell().textContent=name(x)
  tr.insertCell().textContent=x.data.name
+ tr.insertCell().textContent=x.creator_label||'—'
  tr.insertCell().textContent=when(x)
  tr.insertCell().append(btn('ดูคลิป',()=>open(x)))
  continue
@@ -57,7 +59,7 @@ function draw(force=false){
  art.append(top)
  }else{const status=el('b',tabs[x.state]);status.className=x.state;art.append(status)}
  const title=el('h3',name(x));title.title=x.data.name
- info.append(title,el('small',[x.version?'v'+x.version:'',when(x)].filter(Boolean).join(' · ')))
+ info.append(title,el('small',[x.creator_label,x.version?'v'+x.version:'',when(x)].filter(Boolean).join(' · ')))
  if(x.parts?.clip){art.onclick=()=>open(x);actions.append(btn('▶ ดูคลิป',art.onclick))}
 
  if(x.verdict?.note)info.append(el('p',x.verdict.note))
@@ -76,8 +78,10 @@ async function reload(){
  for(const j of jobs){
  if(j.state==='review'||all.some(x=>x.data.id===j.product&&x.state==='revise'))continue
  const data=map.get(j.product);if(!data)continue
- all.push({data,job:j.id,version:j.seq,state:'running',stage:/check|failed/.test(j.state)?'ต้องตรวจในตาราง':j.state==='meta_ready'?'รอ Meta AI':j.state==='waiting'?'รอข้อมูลสินค้า':j.state==='voicing'?'กำลังพากย์':'กำลังผลิตคลิป'})
+ all.push({data,creator:data.ownerId,creator_label:data.by,job:j.id,version:j.seq,state:'running',stage:/check|failed/.test(j.state)?'ต้องตรวจในตาราง':j.state==='meta_ready'?'รอ Meta AI':j.state==='waiting'?'รอข้อมูลสินค้า':j.state==='voicing'?'กำลังพากย์':'กำลังผลิตคลิป'})
  }
+ const chosen=person.value,people=new Map(all.filter(x=>x.creator).map(x=>[x.creator,x.creator_label||'ไม่ระบุ']))
+ if(document.activeElement!==person){person.replaceChildren(new Option('พนักงานทุกคน',''));for(const [id,label] of [...people].sort((a,b)=>a[1].localeCompare(b[1],'th')))person.add(new Option(label,id));if(people.has(chosen))person.value=chosen}
  draw()
  }catch{$('notice').textContent='โหลดคิวไม่สำเร็จ กำลังลองใหม่';stamp=''}
  finally{loading=false}
