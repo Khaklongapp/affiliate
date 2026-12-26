@@ -45,7 +45,7 @@ function refresh(){
  let ready=0;
  rows.forEach((row,i)=>{
   const cells=el('list').rows[i].cells;
-  const box=cells[7].firstChild;
+  showShop(row);const box=cells[7].firstChild;
   box.disabled=!!states.get(row.id)&&states.get(row.id).state!=='failed'||!valid(row.tiktok,'tiktok.com');
   box.checked=!!row.showcase;
   const status=check(row);
@@ -61,7 +61,14 @@ function refresh(){
 }
 function update(row,key,value){
  if(row[key]!==value&&['tiktok','shopee','variant'].includes(key))row.showcase=false;
+ const changed=row[key]!==value
+ if(changed&&key==='shopee'){delete row.autoShop;delete row.shopState}
+ if(changed&&(key==='tiktok'||key==='variant')){
+ if(row.autoShop&&row.autoShop===row.shopee)row.shopee=''
+ delete row.autoShop;delete row.shopState
+ }
  row[key]=value;
+ if(changed&&['tiktok','variant'].includes(key))queueShop(row)
 }
 async function picture(row,file,cell){
  if(!file)return;
@@ -102,6 +109,10 @@ function render(){
     render();
    };
    const td=tr.insertCell();td.append(input)
+   if(field==='shopee'){
+    const a=document.createElement('a');a.textContent='เปิด Shopee ↗';a.target='_blank';a.rel='noopener noreferrer';a.hidden=true
+    input.style.height='42px';input.onblur=()=>showShop(row);td.append(a)
+   }
    if(field==='brief'){
     const b=document.createElement('button')
     b.type='button';b.className='manual';b.textContent=(row.coverName||row.coverFeature||row.coverPlace)?'แก้ข้อมูลปก':'ข้อมูลปก'
@@ -242,3 +253,43 @@ el('batch').onclick=async function(){
  el('productionInfo').textContent='เข้าคิวแล้ว '+count+' จาก '+selected.length+' แถว · ติดตามในหน้าทำและตรวจคลิป'
  }catch{el('productionInfo').textContent='ตรวจคิวไม่สำเร็จ ลองใหม่อีกครั้ง'}finally{this.disabled=false}
 }
+
+const lookupTimers=new Map()
+function showShop(r){
+ const td=el('list').rows[rows.indexOf(r)]?.cells[2]
+ if(!td)return
+ const input=td.firstChild,a=td.querySelector('a')
+ if(!a)return
+ if(document.activeElement!==input)input.value=r.shopee||''
+ input.placeholder=({queued:'เข้าคิวค้นหา',searching:'กำลังค้นหา…',empty:'ไม่พบรุ่นที่ตรง',failed:'ค้นหาไม่ได้',retry:'รอเชื่อมต่อ'})[r.shopState]||'ลิงก์ Shopee'
+ a.hidden=!valid(r.shopee,'shopee.co.th')
+ if(!a.hidden)a.href=r.shopee
+}
+function queueShop(r){
+ clearTimeout(lookupTimers.get(r.id))
+ if(!valid(r.tiktok,'tiktok.com')||r.shopee)return
+ r.shopState='queued'
+ lookupTimers.set(r.id,setTimeout(()=>{lookupTimers.delete(r.id);pollShop()},350))
+}
+let pollingShop=false
+async function pollShop(){
+ if(pollingShop)return
+ pollingShop=true
+ try{
+ const jobs=rows.filter(r=>!lookupTimers.has(r.id)&&!r.shopee&&valid(r.tiktok,'tiktok.com')&&['queued','searching','retry'].includes(r.shopState))
+ for(let i=0;i<jobs.length;i+=100){
+ const batch=jobs.slice(i,i+100)
+ const payload=batch.map(r=>({t:r.tiktok,v:r.variant||''}))
+ const result=await teamRPC('queue',payload,undefined,'early').catch(()=>null)
+ batch.forEach((r,j)=>{
+ const {t,v}=payload[j]
+ if(r.tiktok!==t||(r.variant||'')!==v||r.shopee||!rows.includes(r))return
+ const x=result?.find(o=>o.t===t&&o.v===v)
+ r.shopState=x?.state||(result?'failed':'retry')
+ if(x?.link&&valid(x.link,'shopee.co.th'))r.shopee=r.autoShop=x.link
+ save(r);showShop(r)
+ })
+ }
+ }finally{pollingShop=false}
+}
+setInterval(()=>{if(!document.hidden)pollShop()},5000)

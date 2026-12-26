@@ -7,7 +7,7 @@ if(session)sessionStorage.gvsession=session
 const localKey=location.hash.match(/^#pair=([a-f0-9]{48})$/)
 if(localKey){sessionStorage.station=localKey[1];history.replaceState(null,'','/')}
 async function request(op,payload={},credential=session,mobile=false){
- const res=await fetch(mobile==='production'?api.replace('gv_team','gv_production'):mobile?api.replace('gv_team','gv_mobile'):api,{method:'POST',headers:{apikey:'sb_publishable_s_7d-CsObtAr6gTuRuTnog_aR2h1IlB','Content-Type':'application/json'},body:JSON.stringify({op,payload,credential}),cache:'no-store'})
+ const res=await fetch(mobile==='early'?api.replace('gv_team','gv_early'):mobile==='production'?api.replace('gv_team','gv_production'):mobile?api.replace('gv_team','gv_mobile'):api,{method:'POST',headers:{apikey:'sb_publishable_s_7d-CsObtAr6gTuRuTnog_aR2h1IlB','Content-Type':'application/json'},body:JSON.stringify({op,payload,credential}),cache:'no-store'})
  const data=await res.json()
  if(!res.ok){
  if(data.message==='denied'&&op!=='login'){forget();location.reload()}
@@ -141,7 +141,7 @@ async function start(){
  }
  h.append(button('ออกจากระบบ',async()=>{forget();sessionStorage.removeItem('station');try{await request('logout')}finally{location.reload()}}))
  for(const path of (location.pathname==='/clips.html'?['media','clips']:location.pathname==='/skills.html'?['skills']:location.pathname==='/mobile.html'?['media','production','mobile']:['media','production','app','merge','station','workspace','review-sync'])){
- await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v=autopair1';s.onload=resolve;s.onerror=reject;document.body.append(s)})
+ await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v=early1';s.onload=resolve;s.onerror=reject;document.body.append(s)})
  }
  gate.remove();document.body.classList.remove('locked')
  setInterval(async()=>{try{const now=await request('me');if(now.level!==me.level)location.reload()}catch{document.body.classList.add('locked');location.reload()}},60000)
