@@ -10,10 +10,11 @@ open.onsuccess=()=>{
  db.transaction('products').objectStore('products').getAll().onsuccess=e=>{
   rows.push(...e.target.result.sort((a,b)=>a.number-b.number));
   if(!rows.length)add(30);
-  window.gVTableReady=true;render();
+  el('resetProducts').disabled=false;window.gVTableReady=true;render();
  };
 };
 function save(row){
+ if(resettingProducts||!rows.includes(row))return;
  const transaction=db.transaction('products','readwrite');
  transaction.objectStore('products').put({...row,rendering:false});
  transaction.oncomplete=()=>el('saved').textContent='บันทึกแล้วในเบราว์เซอร์เครื่องนี้';
@@ -293,3 +294,30 @@ async function pollShop(){
  }finally{pollingShop=false}
 }
 setInterval(()=>{if(!document.hidden)pollShop()},5000)
+
+let resettingProducts=false
+el('resetProducts').onclick=()=>{
+ if(resettingProducts||!window.gVTableReady)return
+ if(starting.size||rows.some(r=>r.rendering)){el('info').textContent='รอให้ส่งงานหรือรวมคลิปเสร็จก่อนรีเซต';return}
+ if(!confirm('รีเซตตารางสินค้าเป็น 30 แถวว่าง?\nข้อมูลทุกแถวรวมถึงแถวที่ซ่อนอยู่ รูป และคลิปที่เก็บเฉพาะในเบราว์เซอร์นี้จะถูกลบถาวร งานที่ส่งเข้าระบบแล้วจะดำเนินต่อ รวมถึงการโพสต์อัตโนมัติ'))return
+ const fresh=Array.from({length:30},(_,i)=>({id:crypto.randomUUID(),number:i+1,version:0,revision:0}))
+ const tx=db.transaction('products','readwrite')
+ resettingProducts=true
+ const panel=el('resetProducts').closest('section')
+ panel.inert=true
+ const unlock=()=>{panel.inert=false;resettingProducts=false}
+ tx.onabort=()=>{unlock();el('info').textContent='รีเซตไม่สำเร็จ ข้อมูลเดิมยังอยู่'}
+ tx.oncomplete=()=>{
+  lookupTimers.forEach(timer=>clearTimeout(timer));lookupTimers.clear()
+  rows.splice(0,rows.length,...fresh);selected=undefined
+  const q=document.querySelector('.tools input[type=search]'),f=document.querySelector('.tools select')
+  if(q)q.value=''
+  if(f)f.selectedIndex=0
+  unlock();render()
+  el('info').textContent='รีเซตตารางสินค้าแล้ว · 30 แถวว่าง'
+  el('list').rows[0].cells[1].firstChild.focus()
+ }
+ const store=tx.objectStore('products')
+ store.clear()
+ for(const row of fresh)store.add(row)
+}
