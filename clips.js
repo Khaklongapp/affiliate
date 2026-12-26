@@ -162,6 +162,46 @@ function libraryRow(x){
  }
 }
 
+const videos=new Map(),labels=new Map()
+let order=[],anchor='',ahead=[],working=false
+function paint(k){
+ const b=labels.get(k),item=videos.get(k)
+ if(b)b.textContent=item?.ready?'▶ ดูคลิป · พร้อม':item?'▶ กำลังโหลด…':'▶ ดูคลิป'
+}
+function fetchClip(x,manual=false){
+ const k=coverKey(x)
+ let item=videos.get(k)
+ if(!item){
+ item={manual}
+ videos.set(k,item);paint(k)
+ item.promise=readMedia(x.job,'clip',x.parts.clip,()=>item.manual||videos.get(k)===item)
+ .then(blob=>{item.ready=true;paint(k);return blob})
+ .catch(e=>{if(videos.get(k)===item)videos.delete(k);paint(k);throw e})
+ }
+ if(manual)item.manual=true
+ return item.promise
+}
+async function warm(){
+ if(working||document.hidden)return
+ working=true
+ const batch=ahead
+ try{
+ for(const x of ahead){
+ if(document.hidden||!ahead.includes(x))break
+ try{await fetchClip(x)}catch{}
+ }
+ }finally{working=false;if(batch!==ahead)warm()}
+}
+function plan(){
+ const at=order.findIndex(x=>x.job===anchor)
+ ahead=order.slice(at<0?0:at,(at<0?0:at)+3)
+ const keys=new Set(ahead.map(coverKey))
+ for(const k of videos.keys())if(!keys.has(k)){videos.delete(k);paint(k)}
+ for(const k of keys)paint(k)
+ warm()
+}
+document.addEventListener?.('visibilitychange',warm)
+
 function draw(force=false){
  const filtered=all.filter(x=>!person.value||x.creator===person.value)
  for(const k in tabs){buttons[k].textContent=tabs[k]+(['list','posts'].includes(k)?'':'  '+filtered.filter(x=>x.state===k).length);buttons[k].classList.toggle('active',tab===k)}
@@ -172,6 +212,7 @@ function draw(force=false){
  if(!force&&sig===stamp)return
  if(!force&&list&&(sending.size||(document.activeElement?.tagName==='INPUT'&&table.contains(document.activeElement))))return
  stamp=sig;photoObserver.disconnect();observer.disconnect();queue.length=0
+ labels.clear();order=tab==="pending"?rows.filter(x=>x.parts?.clip).reverse():[];if(!order.some(x=>x.job===anchor))anchor=""
  grid.replaceChildren();table.tBodies[0].replaceChildren();table.hidden=!list
  for(const [k,v] of cache)if(!rows.some(x=>coverKey(x)===k)){URL.revokeObjectURL(v);cache.delete(k)}
  $('notice').textContent=rows.length?'':'ยังไม่มีรายการในหมวดนี้'
@@ -191,11 +232,12 @@ function draw(force=false){
  }else{const status=el('b',tabs[x.state]);status.className=x.state;art.append(status)}
  const title=el('h3',name(x));title.title=x.data.name
  info.append(title,el('small',[x.creator_label,x.version?'v'+x.version:'',when(x)].filter(Boolean).join(' · ')))
- if(x.parts?.clip){art.onclick=()=>open(x);actions.append(btn('▶ ดูคลิป',art.onclick))}
+ if(x.parts?.clip){art.onclick=()=>open(x);const play=btn('▶ ดูคลิป',art.onclick);actions.append(play);labels.set(coverKey(x),play)}
 
  if(x.verdict?.note)info.append(el('p',x.verdict.note))
  info.append(actions);card.append(art,info);grid.append(card)
  }
+ plan()
 }
 async function reload(){
  if(loading)return
@@ -258,7 +300,8 @@ async function open(x){
  controls.append(bar)
  }
  try{
- const blob=await readMedia(x.job,'clip',x.parts.clip)
+ if(x.state==='pending'){anchor=x.job;plan()}
+ const blob=await (x.state==='pending'?fetchClip(x,true):readMedia(x.job,'clip',x.parts.clip))
  if(id!==token||!view.open)return
  const v=el('video');v.controls=true;v.playsInline=true;v.src=URL.createObjectURL(blob);$('player').replaceChildren(v);$('message').textContent=''
  v.play().catch(()=>{})
@@ -273,6 +316,7 @@ async function decide(x,part='',note=''){
  const data={job:x.job,version:x.version,note}
  for(const k of ['clip','cover','voice'])data[k]=part.includes(k)?'no':'yes'
  await mobileRPC('decide',data)
+ anchor=order[order.findIndex(y=>y.job===x.job)+1]?.job||''
  if(view.open)view.close()
  all=all.filter(i=>i.job!==x.job);draw(true)
  $('notice').textContent=part?'ส่งแก้แล้ว':'บันทึก '+name(x)+' เข้าตารางแล้ว'
@@ -281,5 +325,6 @@ async function decide(x,part='',note=''){
 }
 reload();setInterval(()=>{if(!document.hidden&&!view.open&&!busy)reload()},12000)
 })()
+
 
 

@@ -19,9 +19,9 @@ async function sendMedia(type,data,files){
  await mobileRPC('finish',{job});return job
  }catch(e){await mobileRPC('cancel',{job}).catch(()=>{});throw e}
 }
-async function readMedia(job,kind,part){
+async function readMedia(job,kind,part,needed=()=>true){
  const chunks=[];let next=0
- async function load(){while(next<part.count){
+ async function load(){while(next<part.count){if(!needed())throw Error('cancelled')
  const seq=next++,str=await mobileRPC('read',{job,kind,seq})
  chunks[seq]=Uint8Array.from(atob(str),c=>c.charCodeAt(0))
  }}
