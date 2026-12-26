@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),view=$('viewer'),grid=$('cards'),table=$
 const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n}
 function btn(t,fn,cls=''){const b=el('button',t);b.className=cls;b.onclick=fn;return b}
 const tabs={pending:'รอตรวจ',running:'กำลังทำ',revise:'ส่งแก้',approved:'ผ่านแล้ว',list:'ตารางชื่อคลิป'}
-let all=[],tab='pending',stamp='',busy=false,loading=false,token=0
+let all=[],tab=location.hash==='#library'?'list':'pending',stamp='',busy=false,loading=false,token=0
 const search=el('input');search.id='query';search.placeholder='ค้นหาชื่อคลิปหรือสินค้า';search.oninput=()=>draw(true)
 const buttons={}
 for(const [k,t] of Object.entries(tabs)){buttons[k]=btn(t,()=>{tab=k;draw(true)});$('tabs').append(buttons[k])}
@@ -25,27 +25,90 @@ function pump(){
 }
 const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);queue.push([e.target,e.target.item])}pump()},{rootMargin:'280px'})
 const when=x=>x.changed?new Date(x.changed).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''
+const drafts=new Map(),photos=new Map(),sending=new Set()
+const stages={queued:'เข้าคิวแล้ว',local:'รอเชื่อมมือถือ',android:'รอเปิดแอป',preparing:'กำลังเตรียม',submitted:'ส่งแล้ว รอยืนยัน',submitting:'กำลังส่ง ห้ามกดซ้ำ',posted:'โพสต์แล้ว',check:'ตรวจมือถือก่อนลองใหม่',resolution:'ความละเอียดไม่พอ',replaced:'ใช้เวอร์ชันใหม่'}
+const photoObserver=new IntersectionObserver(entries=>{
+ for(const e of entries)if(e.isIntersecting){photoObserver.unobserve(e.target);loadPhoto(e.target)}
+},{rootMargin:'160px'})
+let downloads=Promise.resolve()
+function loadPhoto(img){
+ const x=img.item
+ downloads=downloads.then(async()=>{
+ if(!img.isConnected)return
+ let url=photos.get(x.job)
+ if(!url){
+ const data=await mobileRPC('product_photo',{job:x.job})
+ const blob=data?new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'image/jpeg'}):await readMedia(x.job,'cover',x.parts.cover)
+ url=URL.createObjectURL(blob);photos.set(x.job,url)
+ }
+ img.src=url
+ }).catch(()=>{img.alt='ลองโหลดใหม่';img.onclick=()=>loadPhoto(img)})
+}
+function libraryRow(x){
+ const tr=table.tBodies[0].insertRow(),pic=tr.insertCell(),img=el('img')
+ img.item=x;img.alt='โหลดรูป';img.className='productPic';pic.append(img);photoObserver.observe(img)
+ img.onclick=()=>{
+ if(!img.src)return
+ const full=el('img'),save=el('a')
+ full.src=img.src;full.alt=name(x);full.style.width='100%'
+ save.href=img.src;save.download='product-'+x.job+'.jpg';save.textContent='บันทึกรูปสินค้า';save.style.color='#83edcf'
+ $('controls').replaceChildren(save);$('title').textContent=name(x);$('player').replaceChildren(full)
+ $('message').textContent='บน iPhone หรือ iPad กดรูปค้างเพื่อคัดลอกหรือบันทึก';view.showModal()
+ }
+ const title=tr.insertCell();title.append(el('div',name(x)),btn('▶ ดูคลิป',()=>open(x)))
+ tr.insertCell().textContent=x.data.name
+ tr.insertCell().textContent=x.creator_label||'—'
+ tr.insertCell().textContent=when(x)
+ const links=tr.insertCell(),input=el('input'),status=el('small'),save=btn('บันทึก',()=>send('shopee',true))
+ input.type='url';input.placeholder='วางลิงก์สินค้า Shopee';input.value=drafts.get(x.job)??x.data.shopee??''
+ input.setAttribute('aria-label','ลิงก์ Shopee '+name(x))
+ links.append(input,save,status)
+ const actions=tr.insertCell(),buttons={}
+ const state=k=>x.delivery?.[k]
+ const locked=k=>!canReview||x.old||x.data.coverSeconds!==0.5||(x.data.targetPlatform&&x.data.targetPlatform!==k)||(state(k)&&state(k)!=='check')
+ function refresh(){
+ const wait=sending.has(x.job)
+ input.disabled=!!locked('shopee')||wait
+ save.disabled=input.disabled||!input.value.trim()||input.value.trim()===(x.data.shopee||'')
+ for(const k of ['shopee','tiktok'])buttons[k].disabled=!!locked(k)||wait||!(k==='shopee'?input.value.trim():x.data.tiktok)
+ }
+ for(const k of ['shopee','tiktok']){
+ const box=el('div'),b=buttons[k]=btn(k==='shopee'?'Shopee':'TikTok',()=>send(k),k)
+ box.append(b,el('small',stages[state(k)]||(x.old?'รุ่นเก่า':locked(k)?'ไม่พร้อมส่ง':'')));actions.append(box)
+ }
+ input.oninput=()=>{drafts.set(x.job,input.value);status.textContent='ยังไม่บันทึก';refresh()}
+ input.onkeydown=e=>{if(e.key==='Enter'&&!save.disabled)save.click()}
+ refresh()
+ async function send(k,only=false){
+ if(sending.has(x.job)||locked(k))return
+ const link=k==='shopee'?input.value.trim():x.data.tiktok
+ if(k==='shopee'&&!/^https:\/\/(?:s\.shopee\.co\.th\/[a-z0-9]+\/?|shopee\.co\.th\/(?:(?:product|opaanlp)\/\d+\/\d+|[^?#]+-i\.\d+\.\d+)\/?)(?:[?#]\S*)?$/i.test(link)){status.textContent='กรุณาวางลิงก์หน้าสินค้า Shopee';return}
+ if(!only&&!confirm('โพสต์สาธารณะบน '+buttons[k].textContent+' พร้อมปักตะกร้า?\n'+name(x)+'\n'+link+'\nถ้ามือถือออฟไลน์ ระบบจะส่งเมื่อเชื่อมต่อ'))return
+ sending.add(x.job);refresh();status.textContent='กำลังบันทึก…'
+ try{
+ const r=await mobileRPC(only?'save_link':'publish_one',{job:x.job,version:x.version,kind:k,link,previous:x.data.shopee||''})
+ if(k==='shopee'){drafts.delete(x.job);x.data.shopee=link}
+ if(!only){x.delivery={...x.delivery,[k]:r.state};buttons[k].nextSibling.textContent=stages[r.state]}
+ status.textContent=only?'บันทึกแล้ว':'เข้าคิวแล้ว'
+ }catch{status.textContent='ส่งไม่สำเร็จ ตรวจลิงก์และสถานะล่าสุดก่อนลองใหม่'}
+ finally{sending.delete(x.job);refresh()}
+ }
+}
+
 function draw(force=false){
  const filtered=all.filter(x=>!person.value||x.creator===person.value)
  for(const k in tabs){buttons[k].textContent=tabs[k]+(k==='list'?'':'  '+filtered.filter(x=>x.state===k).length);buttons[k].classList.toggle('active',tab===k)}
  const list=tab==='list'
  const rows=filtered.filter(x=>x.state===(list?'approved':tab)&&[x.creator_label,name(x),x.data.name,x.data.tiktok].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
- const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x)]))
+ const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x),x.delivery,x.data.shopee,x.old]))
  if(!force&&sig===stamp)return
- stamp=sig;observer.disconnect();queue.length=0
+ if(!force&&list&&(sending.size||(document.activeElement?.tagName==='INPUT'&&table.contains(document.activeElement))))return
+ stamp=sig;photoObserver.disconnect();observer.disconnect();queue.length=0
  grid.replaceChildren();table.tBodies[0].replaceChildren();table.hidden=!list
  for(const [k,v] of cache)if(!rows.some(x=>x.job===k)){URL.revokeObjectURL(v);cache.delete(k)}
  $('notice').textContent=rows.length?'':'ยังไม่มีรายการในหมวดนี้'
  for(const x of rows){
- if(list){
- const tr=table.tBodies[0].insertRow()
- tr.insertCell().textContent=name(x)
- tr.insertCell().textContent=x.data.name
- tr.insertCell().textContent=x.creator_label||'—'
- tr.insertCell().textContent=when(x)
- tr.insertCell().append(btn('ดูคลิป',()=>open(x)))
- continue
- }
+ if(list){libraryRow(x);continue}
  const card=el('article'),art=el('div'),info=el('div'),actions=el('div')
  art.className='art';info.className='info';actions.className='actions'
  if(x.parts?.cover){
@@ -74,6 +137,7 @@ async function reload(){
  const jobs=await teamRPC('list',{},undefined,'production')
  const products=await teamRPC('list')
  const map=new Map(products.map(p=>[p.id,p]))
+ for(const x of reviews)x.old=Number(map.get(x.data.id)?.version)>x.version
  all=reviews.filter(x=>x.state==='approved'||(['pending','revise'].includes(x.state)&&(!map.has(x.data.id)||+map.get(x.data.id).version===x.version)))
  for(const j of jobs){
  if(j.state==='review'||all.some(x=>x.data.id===j.product&&x.state==='revise'))continue
@@ -149,3 +213,4 @@ async function decide(x,part='',note=''){
 }
 reload();setInterval(()=>{if(!document.hidden&&!view.open&&!busy)reload()},12000)
 })()
+
