@@ -50,11 +50,16 @@ function draw(force=false){
  const img=el('img');img.alt=name(x);img.item=x;art.append(img)
  if(cache.has(x.job))img.src=cache.get(x.job);else observer.observe(img)
  }else art.append(el('span',x.stage||'กำลังผลิต'))
- const status=el('b',tabs[x.state]);status.className=x.state;art.append(status)
+ if(canReview&&x.state==='pending'){
+ const top=el('div');top.className='reviewTop'
+ top.onclick=e=>e.stopPropagation()
+ top.append(btn('แก้ไข',()=>editRequest(x)),btn('ผ่าน',()=>decide(x),'yes'))
+ art.append(top)
+ }else{const status=el('b',tabs[x.state]);status.className=x.state;art.append(status)}
  const title=el('h3',name(x));title.title=x.data.name
  info.append(title,el('small',[x.version?'v'+x.version:'',when(x)].filter(Boolean).join(' · ')))
  if(x.parts?.clip){art.onclick=()=>open(x);actions.append(btn('▶ ดูคลิป',art.onclick))}
- if(canReview&&x.state==='pending')actions.append(btn('แก้ไข',()=>open(x,true)),btn('ผ่าน',()=>decide(x),'yes'))
+
  if(x.verdict?.note)info.append(el('p',x.verdict.note))
  info.append(actions);card.append(art,info);grid.append(card)
  }
@@ -79,26 +84,48 @@ async function reload(){
 }
 $('close').onclick=()=>view.close()
 view.onclose=()=>{token++;const v=view.querySelector('video');if(v){v.pause();URL.revokeObjectURL(v.src)}$('player').replaceChildren()}
-async function open(x,editing=false){
+function editRequest(x){
+ if(busy)return
+ token++
+ const v=view.querySelector('video')
+ if(v){v.pause();URL.revokeObjectURL(v.src)}
+ $('player').replaceChildren()
+ $('title').textContent='แจ้งแก้ไขคลิป'
+ $('message').textContent=''
+ const controls=$('controls'),options=el('div'),note=el('textarea')
+ options.className='fixParts'
+ const choices=[]
+ for(const [key,title] of Object.entries({clip:'คลิป',cover:'หน้าปก',voice:'เสียงพากย์'})){
+ const label=el('label'),input=el('input')
+ input.type='checkbox';input.value=key;choices.push(input);label.append(input,title);options.append(label)
+ }
+ note.rows=4;note.maxLength=1500;note.placeholder='เช่น เปลี่ยนข้อความบนปก และลดความเร็วเสียงพากย์'
+ const label=el('label','รายละเอียดที่ต้องแก้');label.append(note)
+ const send=btn('ส่งแก้ไข',()=>{
+ const selected=choices.filter(c=>c.checked).map(c=>c.value)
+ if(!selected.length){$('message').textContent='เลือกอย่างน้อย 1 รายการ';return}
+ if(!note.value.trim()){$('message').textContent='กรุณาระบุรายละเอียดที่ต้องแก้';note.focus();return}
+ decide(x,selected,note.value.trim())
+ },'yes')
+ controls.replaceChildren(el('p',name(x)),el('strong','ต้องการแก้ไขอะไรบ้าง? เลือกได้หลายข้อ'),options,label,send)
+ if(!view.open)view.showModal()
+ view.scrollTop=0
+}
+async function open(x){
  const id=++token
  $('title').textContent=name(x);$('message').textContent='กำลังโหลดคลิป…'
  const controls=$('controls');controls.replaceChildren()
  view.showModal()
  if(canReview&&x.state==='pending'){
- const box=el('div'),note=el('textarea'),part=el('select')
- note.placeholder='ระบุจุดที่ต้องแก้';note.maxLength=1500
- for(const [k,t] of Object.entries({clip:'คลิป',cover:'หน้าปก',voice:'เสียงพากย์',all:'ทั้งหมด'}))part.add(new Option(t,k))
- box.append(part,note,btn('ส่งแก้',()=>decide(x,part.value,note.value.trim())))
- box.hidden=!editing
  const bar=el('div');bar.className='actions'
- bar.append(btn('แก้ไข',()=>{box.hidden=false;note.focus()}),btn('ผ่าน',()=>decide(x),'yes'))
- controls.append(bar,box)
+ bar.append(btn('แก้ไข',()=>editRequest(x)),btn('ผ่าน',()=>decide(x),'yes'))
+ controls.append(bar)
  }
  try{
  const blob=await readMedia(x.job,'clip',x.parts.clip)
  if(id!==token||!view.open)return
  const v=el('video');v.controls=true;v.playsInline=true;v.src=URL.createObjectURL(blob);$('player').replaceChildren(v);$('message').textContent=''
- if(!editing)v.play().catch(()=>{})
+ v.play().catch(()=>{})
  }catch{if(id===token)$('message').textContent='โหลดคลิปไม่สำเร็จ กรุณาเปิดใหม่'}
 }
 async function decide(x,part='',note=''){
@@ -108,7 +135,7 @@ async function decide(x,part='',note=''){
  busy=true;target.textContent='กำลังบันทึก…'
  try{
  const data={job:x.job,version:x.version,note}
- for(const k of ['clip','cover','voice'])data[k]=part==='all'||part===k?'no':'yes'
+ for(const k of ['clip','cover','voice'])data[k]=part.includes(k)?'no':'yes'
  await mobileRPC('decide',data)
  if(view.open)view.close()
  all=all.filter(i=>i.job!==x.job);draw(true)

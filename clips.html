@@ -15,9 +15,18 @@ article{background:#1a2128;border:1px solid #2c353d;border-radius:16px;overflow:
 #viewer{background:#19222a;color:white;border:none;border-radius:16px;width:min(440px,94vw);padding:16px;max-height:94dvh;overflow:auto}#viewer::backdrop{background:#05090dd9}#viewer video{width:100%;max-height:55dvh;background:black;border-radius:10px}#viewer textarea{width:100%;font:inherit;padding:10px;margin-top:8px}#viewer h3{color:white;margin:10px 0}#viewer select{font:inherit;padding:6px}#close{float:right}
 .listbox{overflow:auto}#library{width:100%;min-width:620px;color:white;background:#19222a}#library td{height:auto;padding:12px;border-color:#374048;text-align:left;background:#19222a}#library th{position:static;width:auto}#library a{color:#78e6ce}
 @media(max-width:560px){#cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.info{padding:8px}.actions{gap:4px}.actions button{font-size:12px}.info h3{font-size:14px}#query{width:100%}header{padding:12px}}
+
+.reviewTop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:9px;gap:6px;background:linear-gradient(#060d16ad,transparent);cursor:default}
+.reviewTop button{font-size:14px;min-height:42px;padding:6px 12px;font-weight:700;box-shadow:0 2px 8px #0004}
+.reviewTop button:first-child{background:#fff4df;color:#733409;border-color:transparent}
+.fixParts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.fixParts label{display:flex;align-items:center;gap:6px;padding:10px;border-radius:10px;background:#2b3944;cursor:pointer}
+.fixParts input{width:19px;height:19px;accent-color:#10b981;margin:0}
+#viewer textarea{box-sizing:border-box;border-radius:10px;color:#152533;background:white}
+#controls>.yes{width:100%;min-height:46px;margin-top:12px}
 </style></head><body class="locked"><header><strong>▶ GadgetVideo</strong></header><main>
 <h1>ห้องตรวจคลิป</h1><p>ผลิตต่อเนื่องจากตารางสินค้า · กดผ่านเพื่อเก็บเข้าคลังโดยยังไม่โพสต์</p>
 <nav id="tabs"></nav><div id="notice" role="status">กำลังโหลดคิว…</div><div id="cards"></div>
 <div class="listbox"><table id="library" hidden><thead><tr><th>ชื่อคลิป</th><th>สินค้า</th><th>วันที่ผ่าน</th><th>ไฟล์</th></tr></thead><tbody></tbody></table></div>
 <dialog id="viewer"><button id="close">ปิด</button><h3 id="title"></h3><div id="player"></div><div id="controls"></div><p id="message" role="status"></p></dialog>
-</main><script src="team.js?v=lib1"></script></body></html>
+</main><script src="team.js?v=review2"></script></body></html>
