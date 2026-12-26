@@ -321,3 +321,27 @@ el('resetProducts').onclick=()=>{
  store.clear()
  for(const row of fresh)store.add(row)
 }
+
+el('tablePush').onclick=async function(){
+ const msg=el('pushMessage')
+ if(!navigator.serviceWorker||!window.Notification||!window.PushManager){
+ msg.textContent='บน iPhone หรือ iPad ให้เพิ่มเว็บไปยังหน้าจอโฮม แล้วเปิดจากไอคอนเพื่อเปิดแจ้งเตือน หากใช้คอมให้ใช้เบราว์เซอร์ที่รองรับการแจ้งเตือน'
+ return
+ }
+ this.disabled=true
+ msg.textContent='กำลังเปิดแจ้งเตือน…'
+ try{
+ if(await Notification.requestPermission()!=='granted'){
+ msg.textContent='ยังไม่ได้รับอนุญาต กรุณาเปิดสิทธิ์แจ้งเตือนของเว็บไซต์ในตั้งค่า แล้วลองอีกครั้ง'
+ return
+ }
+ await navigator.serviceWorker.register('/sw.js')
+ const sw=await navigator.serviceWorker.ready
+  const key='BMrUxIfRdRA0_NLr54OvMz9q7GYusnTUIvmTzzFA7CLyN3cFVrCiBsma_71shg0h883-U0Iyn8hD47ytwAbIsgI'.replaceAll('-','+').replaceAll('_','/')
+ const sub=await sw.pushManager.getSubscription()||await sw.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key),x=>x.charCodeAt(0))})
+ await teamRPC('subscribe',sub.toJSON(),undefined,true)
+ this.textContent='เปิดแจ้งเตือนแล้ว'
+ msg.textContent='เครื่องนี้จะรับแจ้งเตือนเมื่อมีคลิปพร้อมตรวจ'
+ }catch{msg.textContent='ลงทะเบียนแจ้งเตือนไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง'}
+ finally{this.disabled=false}
+}

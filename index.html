@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body:not(:has(#advanced:checked)) .scroll table{min-width:860px;width:100%}body:not(:has(#advanced:checked)) .scroll tr>:is(:nth-child(5),:nth-child(6),:nth-child(7)){display:none}body:not(:has(#advanced:checked)) .scroll th:nth-child(2){width:32%}.scroll input[type=checkbox]{width:22px;height:22px;accent-color:#087960}#advanced{width:auto}select#creator{padding:10px;border:1px solid #39444b;border-radius:10px;background:#171f26;color:white;font:inherit;max-width:100%}</style>
-<title>KhaKlong · สตูดิโอสินค้า</title><link rel="stylesheet" href="styles.css?v=guide1">
+<link rel="manifest" href="/app.webmanifest"><title>KhaKlong · สตูดิโอสินค้า</title><link rel="stylesheet" href="styles.css?v=guide1">
 <body class="locked"><header><strong><i>▶</i> KhaKlong</strong><span>สตูดิโอคลิปสินค้า</span><small id="saved">บันทึกในเบราว์เซอร์เครื่องนี้</small></header>
-<main><div id="station"></div><section><div class="bar"><h1>ตารางสินค้า</h1><button id="batch" type="button">ยืนยัน Showcase และผลิตหลายแถว</button><span id="count"></span><button id="resetProducts" type="button" style="background:#fff3ee;color:#983616;border:1px solid #efbba8" disabled>รีเซตตารางสินค้า</button><button id="add">＋ เพิ่ม 10 แถว</button></div>
+<main><div id="station"></div><section><div class="bar"><h1>ตารางสินค้า</h1><button id="batch" type="button">ยืนยัน Showcase และผลิตหลายแถว</button><span id="count"></span><button type="button" id="tablePush">เปิดแจ้งเตือน</button><button id="resetProducts" type="button" style="background:#fff3ee;color:#983616;border:1px solid #efbba8" disabled>รีเซตตารางสินค้า</button><button id="add">＋ เพิ่ม 10 แถว</button></div>
 <p>วางลิงก์ TikTok เพื่อค้นหา Shopee จากรูปก่อน แล้วตรวจชื่อและรุ่น · ติ๊ก Showcase เพื่อเริ่มผลิต · เมื่อกดผ่านและลิงก์ครบ ระบบจะโพสต์ทั้งสองแพลตฟอร์ม</p>
 <label><input id="advanced" type="checkbox"> แสดงรุ่น รูป และหมายเหตุ</label><p id="productionInfo" role="status" style="color:#076e5d"></p><div class="scroll"><table><thead><tr><th>#</th><th>ลิงก์ TikTok</th><th>ลิงก์ Shopee</th><th>ชื่อสินค้า</th><th>สี / รุ่น</th><th>หมายเหตุ</th><th>รูปสินค้า</th><th>Showcase</th><th>ตรวจรูป</th><th>คลิป</th></tr></thead><tbody id="list"></tbody></table></div>
 <p id="info" role="status"></p></section>
@@ -16,7 +16,7 @@
 <label>เสียงพากย์เพิ่มเติม<input type="file" id="voice" accept="audio/*"></label>
 <button id="render">รวมคลิปและส่งตรวจ</button><p id="render-info" role="status"></p></form></dialog>
 <dialog id="view"><button onclick="this.parentNode.close()">ปิด</button><img id="full" alt="รูปสินค้า"></dialog>
-</main><script src="team.js?v=reset1"></script></body></html>
+</main><script src="team.js?v=notify2"></script></body></html>
 
 
 
