@@ -29,14 +29,24 @@ select#creator{padding:10px;border:1px solid #39444b;border-radius:10px;backgrou
 #library td:nth-child(2),#library td:nth-child(3){max-width:200px;overflow-wrap:anywhere}
 #library td:nth-child(6){min-width:215px}#library input{box-sizing:border-box;background:#0f171e;border:1px solid #53626e;color:white;border-radius:8px;font-size:16px;width:100%;padding:10px}
 #library small{display:block;max-width:210px;white-space:normal}#library button{margin:6px 0}
-#library td:last-child{min-width:190px}#library td:last-child div{display:inline-block;width:49%;vertical-align:top}
+#library td.publishButtons{min-width:190px}#library td.publishButtons div{display:inline-block;width:49%;vertical-align:top}
 #library .shopee,#library .tiktok{width:95%;font-weight:700;color:white;border:1px solid #ffffff38;height:44px}
 #library .shopee{background:#ed4b23}#library .tiktok{background:black}#library button:disabled{opacity:.52;cursor:default}
 @media(max-width:750px){#library:not([hidden]),#library tbody,#library tr{display:block;min-width:0;width:100%}#library thead{display:none}#library tr{padding:12px;box-sizing:border-box;border-bottom:10px solid #101418}#library tr td:nth-child(n){display:block;max-width:none;width:auto;padding:5px;border:0;min-width:0}#library tr td:first-child{float:left;margin-right:10px}#library tr td:nth-child(3){clear:both}#library td:nth-child(4):before{content:'พนักงาน · '}}
+
+.largePhoto{display:block;object-fit:contain;width:100%;max-height:50dvh;background:white;border-radius:12px}
+.photoChoices{display:flex;gap:8px;margin:10px 0}
+#viewer .photoChoices button{padding:3px;width:23%;border:2px solid transparent}
+#viewer .photoChoices .chosen{border-color:#67edbf}
+.photoChoices img{width:100%;aspect-ratio:1;object-fit:contain;display:block;background:white;border-radius:6px}
+.photoDownload{color:#67edbf;float:right}
+#library .tracking{min-width:225px;line-height:1.6}#library .tracking div{margin:6px 0}
+.tracking .sent{color:#73edba}.tracking .progress{color:#ffca7d}.tracking .idle{color:#adbbc5}
+@media(min-width:1050px){#library .tracking,#trackingTitle{position:sticky;right:0;box-shadow:-4px 0 12px #0003}}
 </style></head><body class="locked"><header><strong>▶ GadgetVideo</strong></header><main>
 <h1>ห้องตรวจคลิป</h1><p>ผลิตต่อเนื่องจากตารางสินค้า · กดผ่านเพื่อเก็บเข้าคลังโดยยังไม่โพสต์</p>
 <nav id="tabs"></nav><div id="notice" role="status">กำลังโหลดคิว…</div><div id="cards"></div>
-<div class="listbox"><table id="library" hidden><thead><tr><th>รูปภาพ</th><th>ชื่อคลิป</th><th>สินค้า</th><th>พนักงาน</th><th>วันที่ผ่าน</th><th>ลิงก์ Shopee</th><th>อัปโหลดและปักตะกร้า</th></tr></thead><tbody></tbody></table></div>
+<div class="listbox"><table id="library" hidden><thead><tr><th>รูปภาพ</th><th>ชื่อคลิป</th><th>สินค้า</th><th>พนักงาน</th><th>วันที่ผ่าน</th><th>ลิงก์ Shopee</th><th>อัปโหลดและปักตะกร้า</th><th id="trackingTitle" hidden>สถานะการโพสต์</th></tr></thead><tbody></tbody></table></div>
 <dialog id="viewer"><button id="close">ปิด</button><h3 id="title"></h3><div id="player"></div><div id="controls"></div><p id="message" role="status"></p></dialog>
-</main><script src="team.js?v=upload1"></script></body></html>
+</main><script src="team.js?v=gallery4"></script></body></html>
 

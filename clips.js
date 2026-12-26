@@ -2,8 +2,8 @@
 const $=id=>document.getElementById(id),view=$('viewer'),grid=$('cards'),table=$('library')
 const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n}
 function btn(t,fn,cls=''){const b=el('button',t);b.className=cls;b.onclick=fn;return b}
-const tabs={pending:'รอตรวจ',running:'กำลังทำ',revise:'ส่งแก้',approved:'ผ่านแล้ว',list:'ตารางชื่อคลิป'}
-let all=[],tab=location.hash==='#library'?'list':'pending',stamp='',busy=false,loading=false,token=0
+const tabs={pending:'รอตรวจ',running:'กำลังทำ',revise:'ส่งแก้',approved:'ผ่านแล้ว',list:'ตารางชื่อคลิป',posts:'โพสต์ขึ้นแพลตฟอร์ม'}
+let all=[],tab=location.hash==='#posts'?'posts':location.hash==='#library'?'list':'pending',stamp='',busy=false,loading=false,token=0
 const search=el('input');search.id='query';search.placeholder='ค้นหาชื่อคลิปหรือสินค้า';search.oninput=()=>draw(true)
 const buttons={}
 for(const [k,t] of Object.entries(tabs)){buttons[k]=btn(t,()=>{tab=k;draw(true)});$('tabs').append(buttons[k])}
@@ -44,17 +44,59 @@ function loadPhoto(img){
  img.src=url
  }).catch(()=>{img.alt='ลองโหลดใหม่';img.onclick=()=>loadPhoto(img)})
 }
+async function galleryView(x,img){
+ if(!img.src)return
+ const id=++token
+ const full=el('img'),save=el('a'),thumbs=el('div'),label=el('small')
+ thumbs.className='photoChoices';full.className='largePhoto';save.className='photoDownload'
+ save.textContent='บันทึกรูปที่เลือก'
+ $('controls').replaceChildren(thumbs,label,save)
+ $('title').textContent=name(x);$('player').replaceChildren(full)
+ $('message').textContent='กำลังโหลดรูปเพิ่มเติม…'
+ view.showModal()
+ function display(items){
+ thumbs.replaceChildren()
+ items.forEach(({src,source},i)=>{
+ const t=el('img'),button=btn('',()=>{
+ full.src=src;full.alt=name(x)+' '+(i+1)
+ label.textContent=source+' · '+(i+1)+' / '+items.length
+ save.href=src;save.download='product-'+x.job+'-'+(i+1)+'.jpg'
+ for(const b of thumbs.children)b.classList.toggle('chosen',b===button)
+ })
+ t.src=src;t.alt='เลือกรูป '+(i+1);button.append(t);thumbs.append(button)
+ })
+ thumbs.firstChild.click()
+ }
+ display([{src:img.src,source:'ภาพตัวอย่าง'}])
+ try{
+ const data=await mobileRPC('gallery',{job:x.job})
+ if(id!==token||!view.open)return
+ if(data?.length)display(data.map(p=>({src:'data:image/jpeg;base64,'+p.jpeg,source:p.source})))
+ $('message').textContent=(data?.length?'':'รูปอื่นยังไม่พร้อม · ')+'แตะรูปเล็กเพื่อเลือก หรือกดรูปใหญ่ค้างเพื่อคัดลอก'
+ }catch{if(id===token)$('message').textContent='โหลดรูปเพิ่มเติมไม่ได้ กรุณาเปิดใหม่'}
+}
+function platformStatus(tr,x){
+ const cell=tr.insertCell();cell.className='tracking'
+ for(const k of ['shopee','tiktok']){
+ const state=x.delivery?.[k]
+ const title=k==='shopee'?'Shopee':'TikTok'
+ const text=({posted:'โพสต์สำเร็จ',preparing:'กำลังโพสต์',submitting:'กำลังโพสต์ · รอยืนยัน',submitted:'ส่งแล้ว · รอตรวจผล',android:'กำลังเตรียมโพสต์'})[state]||stages[state]||'ยังไม่ได้สั่งโพสต์'
+ const line=el('div',title+' · '+text)
+ line.className=state==='posted'?'sent':state?'progress':'idle'
+ try{
+ const url=new URL(x.post_urls?.[k])
+ if(state==='posted'&&url.protocol==='https:'&&/(^|\.)(tiktok\.com|shopee\.co\.th|shp\.ee|shopee\.com)$/.test(url.hostname)){
+ const a=el('a',' เปิดโพสต์ ↗');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';line.append(a)
+ }
+ }catch{}
+ cell.append(line)
+ }
+}
+
 function libraryRow(x){
  const tr=table.tBodies[0].insertRow(),pic=tr.insertCell(),img=el('img')
  img.item=x;img.alt='โหลดรูป';img.className='productPic';pic.append(img);photoObserver.observe(img)
- img.onclick=()=>{
- if(!img.src)return
- const full=el('img'),save=el('a')
- full.src=img.src;full.alt=name(x);full.style.width='100%'
- save.href=img.src;save.download='product-'+x.job+'.jpg';save.textContent='บันทึกรูปสินค้า';save.style.color='#83edcf'
- $('controls').replaceChildren(save);$('title').textContent=name(x);$('player').replaceChildren(full)
- $('message').textContent='บน iPhone หรือ iPad กดรูปค้างเพื่อคัดลอกหรือบันทึก';view.showModal()
- }
+ img.onclick=()=>galleryView(x,img)
  const title=tr.insertCell();title.append(el('div',name(x)),btn('▶ ดูคลิป',()=>open(x)))
  tr.insertCell().textContent=x.data.name
  tr.insertCell().textContent=x.creator_label||'—'
@@ -64,6 +106,8 @@ function libraryRow(x){
  input.setAttribute('aria-label','ลิงก์ Shopee '+name(x))
  links.append(input,save,status)
  const actions=tr.insertCell(),buttons={}
+ actions.className='publishButtons'
+ if(tab==='posts')platformStatus(tr,x)
  const state=k=>x.delivery?.[k]
  const locked=k=>!canReview||x.old||x.data.coverSeconds!==0.5||(x.data.targetPlatform&&x.data.targetPlatform!==k)||(state(k)&&state(k)!=='check')
  function refresh(){
@@ -88,7 +132,7 @@ function libraryRow(x){
  try{
  const r=await mobileRPC(only?'save_link':'publish_one',{job:x.job,version:x.version,kind:k,link,previous:x.data.shopee||''})
  if(k==='shopee'){drafts.delete(x.job);x.data.shopee=link}
- if(!only){x.delivery={...x.delivery,[k]:r.state};buttons[k].nextSibling.textContent=stages[r.state]}
+ if(!only){x.delivery={...x.delivery,[k]:r.state};buttons[k].nextSibling.textContent=stages[r.state];if(tab==='posts'&&tr.isConnected){tr.lastElementChild.remove();platformStatus(tr,x)}}
  status.textContent=only?'บันทึกแล้ว':'เข้าคิวแล้ว'
  }catch{status.textContent='ส่งไม่สำเร็จ ตรวจลิงก์และสถานะล่าสุดก่อนลองใหม่'}
  finally{sending.delete(x.job);refresh()}
@@ -97,10 +141,11 @@ function libraryRow(x){
 
 function draw(force=false){
  const filtered=all.filter(x=>!person.value||x.creator===person.value)
- for(const k in tabs){buttons[k].textContent=tabs[k]+(k==='list'?'':'  '+filtered.filter(x=>x.state===k).length);buttons[k].classList.toggle('active',tab===k)}
- const list=tab==='list'
+ for(const k in tabs){buttons[k].textContent=tabs[k]+(['list','posts'].includes(k)?'':'  '+filtered.filter(x=>x.state===k).length);buttons[k].classList.toggle('active',tab===k)}
+ const list=tab==='list'||tab==='posts'
+ $('trackingTitle').hidden=tab!=='posts'
  const rows=filtered.filter(x=>x.state===(list?'approved':tab)&&[x.creator_label,name(x),x.data.name,x.data.tiktok].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
- const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x),x.delivery,x.data.shopee,x.old]))
+ const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x),x.delivery,x.post_urls,x.data.shopee,x.old]))
  if(!force&&sig===stamp)return
  if(!force&&list&&(sending.size||(document.activeElement?.tagName==='INPUT'&&table.contains(document.activeElement))))return
  stamp=sig;photoObserver.disconnect();observer.disconnect();queue.length=0
