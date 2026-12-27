@@ -34,12 +34,12 @@ function valid(link,domain){
 }
 function check(row){
  if(!row.tiktok)return 'รอลิงก์ TikTok';
+ if(states.has(row.id))return statusFor(states.get(row.id));
  if(!row.showcase)return 'รอ Showcase';
  if(!row.image)return 'ค้นหาอัตโนมัติ';
  if(row.width<480||row.height<480)return 'รูปเล็ก · ตรวจซ้ำ';
  if(rows.some(x=>x!==row&&x.hash===row.hash))return 'รูปซ้ำ · ตรวจซ้ำ';
  if(!valid(row.tiktok,'tiktok.com'))return 'รอลิงก์ TikTok';
- if(!valid(row.shopee,'shopee.co.th')&&!valid(row.shopee,'shope.ee'))return 'รอลิงก์ Shopee';
  return row.showcase?'พร้อมผลิต':'รอ Showcase';
 }
 function refresh(){
@@ -47,7 +47,7 @@ function refresh(){
  rows.forEach((row,i)=>{
   const cells=el('list').rows[i].cells;
   showShop(row);const box=cells[7].firstChild;
-  box.disabled=!!states.get(row.id)&&states.get(row.id).state!=='failed'||!valid(row.tiktok,'tiktok.com');
+  box.disabled=starting.has(row.id)||(!row.draftProduct||!!row.showcase)&&!!states.get(row.id)&&states.get(row.id).state!=='failed'||!valid(row.tiktok,'tiktok.com');
   box.checked=!!row.showcase;
   const status=check(row);
   if(status==='พร้อมผลิต')ready++;
@@ -56,12 +56,12 @@ function refresh(){
   const first=cells[9].firstChild
   first.disabled=starting.has(row.id)
   first.textContent=first.disabled?'กำลังส่ง…':row.status==='ต้องแก้'?'เปิดงานใหม่':row.status==='ผ่าน'||row.status==='รอตรวจ'?'ตรวจงาน':statusFor(states.get(row.id))
-  if(states.get(row.id)?.photo&&!row.image)cells[8].textContent='มีรูปในคิว'
+  if(row.draftProduct&&!row.showcase)cells[8].textContent+=' · ยังไม่ยืนยัน Showcase'
  });
  el('count').textContent=ready+' พร้อมผลิต / '+rows.length+' แถว';
 }
 function update(row,key,value){
- if(row[key]!==value&&['tiktok','shopee','variant'].includes(key))row.showcase=false;
+ if(row[key]!==value&&['tiktok','variant'].includes(key))row.showcase=false;
  const changed=row[key]!==value
  if(changed&&key==='shopee'){delete row.autoShop;delete row.shopState}
  if(changed&&(key==='tiktok'||key==='variant')){
@@ -152,7 +152,7 @@ function render(){
   },true);
   const box=document.createElement('input');box.type='checkbox';
   box.setAttribute('aria-label','ยืนยัน Showcase '+row.number);
-  box.onchange=()=>{row.showcase=box.checked;save(row);refresh();if(box.checked){if(!row.name&&!row.shopee)row.name="";startJob(row)}};
+  box.onchange=()=>{if(row.draftProduct&&box.checked){confirmDraft(row);return}row.showcase=box.checked;save(row);refresh();if(box.checked){if(!row.name&&!row.shopee)row.name="";startJob(row)}};
   tr.insertCell().append(box);
   tr.insertCell();
   const button=document.createElement('button');
@@ -269,7 +269,7 @@ function showShop(r){
 function queueShop(r){
  clearTimeout(lookupTimers.get(r.id))
  if(!valid(r.tiktok,'tiktok.com')||r.shopee)return
- r.shopState='queued'
+ r.lookupSince=Date.now();r.shopState='queued'
  lookupTimers.set(r.id,setTimeout(()=>{lookupTimers.delete(r.id);pollShop()},350))
 }
 let pollingShop=false
@@ -289,6 +289,7 @@ async function pollShop(){
  r.shopState=x?.state||(result?'failed':'retry')
  if(x?.link&&valid(x.link,'shopee.co.th'))r.shopee=r.autoShop=x.link
  save(r);showShop(r)
+ if((['empty','failed'].includes(r.shopState)||Date.now()-(r.lookupSince||0)>30000)&&!r.shopee&&!states.has(r.id)&&!r.status&&!r.showcase&&!r.draftProduct&&!starting.has(r.id)&&!rows.some(other=>other!==r&&other.tiktok===r.tiktok&&(other.variant||'')===(r.variant||'')&&(states.has(other.id)||starting.has(other.id))))startJob(r,true)
  })
  }
  }finally{pollingShop=false}
@@ -321,4 +322,5 @@ el('resetProducts').onclick=()=>{
  store.clear()
  for(const row of fresh)store.add(row)
 }
+
 

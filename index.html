@@ -4,7 +4,7 @@
 <link rel="manifest" href="/app.webmanifest"><title>KhaKlong · สตูดิโอสินค้า</title><link rel="stylesheet" href="styles.css?v=guide1">
 <body class="locked"><header><strong><i>▶</i> KhaKlong</strong><span>สตูดิโอคลิปสินค้า</span><small id="saved">บันทึกในเบราว์เซอร์เครื่องนี้</small></header>
 <main><div id="station"></div><section><div class="bar"><h1>ตารางสินค้า</h1><button id="batch" type="button">ยืนยัน Showcase และผลิตหลายแถว</button><span id="count"></span><fieldset id="notifySwitch" hidden aria-label="แจ้งเตือนคลิปพร้อมตรวจ"><span>แจ้งเตือน</span><button type="button" aria-pressed="false">ปิด</button><button type="button" aria-pressed="false">เปิด</button></fieldset><button id="resetProducts" type="button" style="background:#fff3ee;color:#983616;border:1px solid #efbba8" disabled>รีเซตตารางสินค้า</button><button id="add">＋ เพิ่ม 10 แถว</button></div>
-<div id="pushMessage" role="status"></div><p>วางลิงก์ TikTok เพื่อค้นหา Shopee จากรูปก่อน แล้วตรวจชื่อและรุ่น · ติ๊ก Showcase เพื่อเริ่มผลิต · กดผ่านแล้วลง TikTok ก่อน หากไม่มีลิงก์ Shopee ให้เพิ่มแล้วกดอัปโหลด Shopee ภายหลัง</p>
+<div id="pushMessage" role="status"></div><p>วางลิงก์ TikTok เพื่อค้นหา Shopee จากรูปก่อน แล้วตรวจชื่อและรุ่น · ติ๊ก Showcase เพื่อเริ่มผลิตทันที หากหา Shopee ไม่พบจะทำคลิปรอตรวจโดยไม่ต้องรอลิงก์ · กดผ่านแล้วลง TikTok ก่อน หากไม่มีลิงก์ Shopee ให้เพิ่มแล้วกดอัปโหลด Shopee ภายหลัง</p>
 <label><input id="advanced" type="checkbox"> แสดงรุ่น รูป หมายเหตุ และลิงก์ Shopee</label><p id="productionInfo" role="status" style="color:#076e5d"></p><div class="scroll"><table><thead><tr><th>#</th><th>ลิงก์ TikTok</th><th>ลิงก์ Shopee</th><th>ชื่อสินค้า</th><th>สี / รุ่น</th><th>หมายเหตุ</th><th>รูปสินค้า</th><th>Showcase</th><th>ตรวจรูป</th><th>คลิป</th></tr></thead><tbody id="list"></tbody></table></div>
 <p id="info" role="status"></p></section>
 <dialog id="studio"><button class="exit" id="close">ปิด</button><h2 id="title"></h2><p id="detail"></p>
@@ -16,7 +16,7 @@
 <label>เสียงพากย์เพิ่มเติม<input type="file" id="voice" accept="audio/*"></label>
 <button id="render">รวมคลิปและส่งตรวจ</button><p id="render-info" role="status"></p></form></dialog>
 <dialog id="view"><button onclick="this.parentNode.close()">ปิด</button><img id="full" alt="รูปสินค้า"></dialog>
-</main><script src="team.js?v=split1"></script></body></html>
+</main><script src="team.js?v=draft2"></script></body></html>
 
 
 
