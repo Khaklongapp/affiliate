@@ -77,7 +77,7 @@ async function openJob(x){
  if(!can)return
  const note=node('textarea','');note.placeholder='หมายเหตุ · ระบุจุดแก้เมื่อไม่ผ่าน';note.maxLength=1500;note.name='note'
  const send=node('button','บันทึกผลตรวจ')
- form.append(note,node('p',x.data.targetPlatform==='shopee'?'ผ่านแล้วเก็บเข้าคลัง':'ผ่านแล้วเก็บเข้าคลัง ยังไม่เผยแพร่'),send)
+ form.append(note,node('p',x.data.targetPlatform==='shopee'?'ผ่านแล้วเก็บเข้าคลัง':'ผ่านแล้วโพสต์ TikTok อัตโนมัติ ถ้ามีลิงก์ Shopee จะโพสต์ทั้งสองช่องทาง'),send)
  form.onsubmit=async e=>{
  e.preventDefault();const data=Object.fromEntries(new FormData(form))
  if([data.clip,data.cover,data.voice].includes('no')&&!note.value.trim()){msg.textContent='กรุณาระบุจุดที่ต้องแก้';return}
