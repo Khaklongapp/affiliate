@@ -7,6 +7,33 @@ let defaultSpeaker='dream'
 try{const stored=localStorage.getItem(voicePref);if(Object.hasOwn(voices,stored))defaultSpeaker=stored}catch{}
 const voiceLabel=()=>el('voiceBtn').textContent='เสียงพากย์ · '+voices[defaultSpeaker]
 voiceLabel()
+let previews,playing
+const voiceDialog=el('voicePicker')
+const voiceMsg=document.createElement('small')
+voiceMsg.setAttribute('role','status')
+el('voiceChoices').after(voiceMsg)
+function silence(){
+ if(!playing)return
+ const {audio,button}=playing
+ playing=null
+ audio.pause();audio.currentTime=0
+ button.textContent='▶ ฟังเสียง'
+ button.setAttribute('aria-pressed','false')
+ voiceMsg.textContent=''
+}
+voiceDialog.addEventListener('close',silence)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()})
+async function loadPreviews(){
+ const data=await prodRPC('voice_previews')
+ const bank={}
+ for(const key of Object.keys(voices)){
+ if(!data?.[key])throw Error('missing preview')
+ const audio=new Audio('data:audio/mpeg;base64,'+data[key])
+ audio.preload='auto'
+ bank[key]=audio
+ }
+ return bank
+}
 el('voiceBtn').onclick=()=>{
  const dlg=el('voicePicker'),box=el('voiceChoices')
  box.replaceChildren()
@@ -20,9 +47,34 @@ el('voiceBtn').onclick=()=>{
  voiceLabel();dlg.close()
  for(const opt of document.querySelectorAll('.speaker option[value=""]'))opt.textContent='ตามที่เลือก · '+label
  }
- box.append(b)
+ const listen=document.createElement('button'),row=document.createElement('div')
+ listen.type='button';listen.textContent='▶ ฟังเสียง';listen.disabled=true
+ listen.setAttribute('aria-label','ฟังเสียง '+label)
+ listen.setAttribute('aria-pressed','false')
+ listen.dataset.voice=id
+ listen.onclick=()=>{
+ const same=playing?.button===listen
+ silence()
+ if(same)return
+ const audio=listen.sample
+ const current=playing={audio,button:listen}
+ listen.textContent='■ หยุด'
+ listen.setAttribute('aria-pressed','true')
+ voiceMsg.textContent='กำลังเล่นเสียง '+label
+ audio.onended=()=>{if(playing===current)silence()}
+ audio.play().catch(()=>{if(playing===current){silence();voiceMsg.textContent='เล่นเสียงไม่ได้ กรุณาลองใหม่'}})
+ }
+ row.append(b,listen);box.append(row)
  }
  dlg.showModal()
+ voiceMsg.textContent='กำลังโหลดตัวอย่างเสียง…'
+ previews??=loadPreviews()
+ previews.then(bank=>{
+ for(const button of box.querySelectorAll('[data-voice]')){
+ button.sample=bank[button.dataset.voice];button.disabled=false
+ }
+ voiceMsg.textContent=''
+ }).catch(()=>{previews=null;voiceMsg.textContent='โหลดเสียงไม่ได้ ปิดแล้วเปิดใหม่เพื่อลองอีกครั้ง'})
 }
 let db,selected,previewUrl;
 const open=indexedDB.open(teamUser.id==='76d90828-ec6b-462d-8631-1b7f13dfa9e3'?'khaklong-video-1':'gv-'+teamUser.id,1);
