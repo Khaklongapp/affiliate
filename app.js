@@ -1,6 +1,29 @@
 const el=id=>document.getElementById(id);
 const fields=['link','name','variant','brief'];
-const rows=[];
+const rows=[]
+const voices={dream:'Dream',jubpy:'จุ๊บปี้',khunkung:'คุณคุง',mesa:'เมษา'}
+const voicePref='gv-speaker-'+teamUser.id
+let defaultSpeaker='dream'
+try{const stored=localStorage.getItem(voicePref);if(Object.hasOwn(voices,stored))defaultSpeaker=stored}catch{}
+const voiceLabel=()=>el('voiceBtn').textContent='เสียงพากย์ · '+voices[defaultSpeaker]
+voiceLabel()
+el('voiceBtn').onclick=()=>{
+ const dlg=el('voicePicker'),box=el('voiceChoices')
+ box.replaceChildren()
+ for(const [id,label] of Object.entries(voices)){
+ const b=document.createElement('button')
+ b.type='button';b.textContent=(defaultSpeaker===id?'✓  ':'')+label
+ b.setAttribute('aria-pressed',String(defaultSpeaker===id))
+ b.onclick=()=>{
+ defaultSpeaker=id
+ try{localStorage.setItem(voicePref,id)}catch{}
+ voiceLabel();dlg.close()
+ for(const opt of document.querySelectorAll('.speaker option[value=""]'))opt.textContent='ตามที่เลือก · '+label
+ }
+ box.append(b)
+ }
+ dlg.showModal()
+}
 let db,selected,previewUrl;
 const open=indexedDB.open(teamUser.id==='76d90828-ec6b-462d-8631-1b7f13dfa9e3'?'khaklong-video-1':'gv-'+teamUser.id,1);
 open.onupgradeneeded=()=>open.result.createObjectStore('products',{keyPath:'id'});
@@ -45,6 +68,9 @@ function refresh(){
  rows.forEach((row,i)=>{
   const cells=el('list').rows[i].cells;
   cells[1].firstChild.readOnly=starting.has(row.id)||!!row.status||states.has(row.id)&&states.get(row.id).state!=='failed'
+  const choice=cells[2].querySelector('.speaker')
+  choice.disabled=cells[1].firstChild.readOnly
+  if(choice.disabled)choice.value=states.get(row.id)?.speaker||row.speaker||'dream'
   const status=check(row);
   if(status==='พร้อมผลิต')ready++;
   cells[6].textContent=status;
@@ -102,6 +128,15 @@ function render(){
     render();
    };
    const td=tr.insertCell();td.append(input)
+   if(field==='name'){
+    const choice=document.createElement('select')
+    choice.className='speaker';choice.setAttribute('aria-label','เสียงพากย์แถว '+row.number)
+    choice.add(new Option('ตามที่เลือก · '+voices[defaultSpeaker],''))
+    for(const [key,label] of Object.entries(voices))choice.add(new Option(label,key))
+    choice.value=row.speaker||''
+    choice.onchange=()=>{row.speaker=choice.value;save(row)}
+    td.append(choice)
+   }
    if(field==='brief'){
     const b=document.createElement('button')
     b.type='button';b.className='manual';b.textContent=(row.coverName||row.coverFeature||row.coverPlace)?'แก้ข้อมูลปก':'ข้อมูลปก'
@@ -221,6 +256,7 @@ coverButton.onclick=()=>{
 
 el('batch').onclick=async function(){
  this.disabled=true
+ el('voiceBtn').disabled=true
  try{
  await pull()
  const seen=new Set(rows.filter(r=>states.has(r.id)||r.status).map(productLink))
@@ -236,7 +272,7 @@ el('batch').onclick=async function(){
  if(states.has(row.id))count++
  }
  el('productionInfo').textContent='เข้าคิวแล้ว '+count+' จาก '+selected.length+' แถว · ติดตามในหน้าทำและตรวจคลิป'
- }catch{el('productionInfo').textContent='ตรวจคิวไม่สำเร็จ ลองใหม่อีกครั้ง'}finally{this.disabled=false}
+ }catch{el('productionInfo').textContent='ตรวจคิวไม่สำเร็จ ลองใหม่อีกครั้ง'}finally{this.disabled=false;el('voiceBtn').disabled=false}
 }
 
 let resettingProducts=false
