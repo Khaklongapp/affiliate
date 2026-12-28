@@ -1,5 +1,5 @@
 const el=id=>document.getElementById(id);
-const fields=['tiktok','shopee','name','variant','brief'];
+const fields=['link','name','variant','brief'];
 const rows=[];
 let db,selected,previewUrl;
 const open=indexedDB.open(teamUser.id==='76d90828-ec6b-462d-8631-1b7f13dfa9e3'?'khaklong-video-1':'gv-'+teamUser.id,1);
@@ -10,7 +10,7 @@ open.onsuccess=()=>{
  db.transaction('products').objectStore('products').getAll().onsuccess=e=>{
   rows.push(...e.target.result.sort((a,b)=>a.number-b.number));
   if(!rows.length)add(30);
-  el('resetProducts').disabled=false;window.gVTableReady=true;render();
+  el('excelBtn').disabled=el('resetProducts').disabled=false;window.gVTableReady=true;render();
  };
 };
 function save(row){
@@ -33,43 +33,35 @@ function valid(link,domain){
  }catch{return false}
 }
 function check(row){
- if(!row.tiktok)return 'รอลิงก์ TikTok';
- if(states.has(row.id))return statusFor(states.get(row.id));
- if(!row.showcase)return 'รอ Showcase';
- if(!row.image)return 'ค้นหาอัตโนมัติ';
+ if(states.has(row.id))return statusFor(states.get(row.id))
+ if(!productChannel(productLink(row)))return 'รอลิงก์ TikTok/Shopee'
+ if(!row.image)return 'พร้อมผลิต'
  if(row.width<480||row.height<480)return 'รูปเล็ก · ตรวจซ้ำ';
  if(rows.some(x=>x!==row&&x.hash===row.hash))return 'รูปซ้ำ · ตรวจซ้ำ';
- if(!valid(row.tiktok,'tiktok.com'))return 'รอลิงก์ TikTok';
- return row.showcase?'พร้อมผลิต':'รอ Showcase';
+ return 'พร้อมผลิต'
 }
 function refresh(){
  let ready=0;
  rows.forEach((row,i)=>{
   const cells=el('list').rows[i].cells;
-  showShop(row);const box=cells[7].firstChild;
-  box.disabled=starting.has(row.id)||(!row.draftProduct||!!row.showcase)&&!!states.get(row.id)&&states.get(row.id).state!=='failed'||!valid(row.tiktok,'tiktok.com');
-  box.checked=!!row.showcase;
+  cells[1].firstChild.readOnly=starting.has(row.id)||!!row.status||states.has(row.id)&&states.get(row.id).state!=='failed'
   const status=check(row);
   if(status==='พร้อมผลิต')ready++;
-  cells[8].textContent=status;
-  cells[8].className=status==='พร้อมผลิต'?'ready':'';
-  const first=cells[9].firstChild
+  cells[6].textContent=status;
+  cells[6].className=status==='พร้อมผลิต'?'ready':'';
+  const first=cells[7].firstChild
   first.disabled=starting.has(row.id)
   first.textContent=first.disabled?'กำลังส่ง…':row.status==='ต้องแก้'?'เปิดงานใหม่':row.status==='ผ่าน'||row.status==='รอตรวจ'?'ตรวจงาน':statusFor(states.get(row.id))
-  if(row.draftProduct&&!row.showcase)cells[8].textContent+=' · ยังไม่ยืนยัน Showcase'
  });
  el('count').textContent=ready+' พร้อมผลิต / '+rows.length+' แถว';
 }
 function update(row,key,value){
- if(row[key]!==value&&['tiktok','variant'].includes(key))row.showcase=false;
- const changed=row[key]!==value
- if(changed&&key==='shopee'){delete row.autoShop;delete row.shopState}
- if(changed&&(key==='tiktok'||key==='variant')){
- if(row.autoShop&&row.autoShop===row.shopee)row.shopee=''
- delete row.autoShop;delete row.shopState
+ if(key==='link'){
+ if(starting.has(row.id)||row.status||states.has(row.id)&&states.get(row.id).state!=='failed')return
+ const k=productChannel(value)
+ Object.assign(row,{sourceChannel:k,tiktok:k==='tiktok'?value:'',shopee:k==='shopee'?value:'',showcase:!!k})
  }
- row[key]=value;
- if(changed&&['tiktok','variant'].includes(key))queueShop(row)
+ row[key]=value
 }
 async function picture(row,file,cell){
  if(!file)return;
@@ -92,8 +84,8 @@ function render(){
   const seq=tr.insertCell();seq.textContent=row.number;seq.title=row.by||teamUser.label;
   fields.forEach((field,j)=>{
    const input=document.createElement('input');
-   if(field==='name')input.placeholder='ดึงจาก TikTok';
-   input.value=row[field]||'';
+   if(field==='name')input.placeholder='ดึงจากลิงก์';
+   input.value=field==='link'?productLink(row):row[field]||'';
    input.setAttribute('aria-label',field+' '+row.number);
    input.oninput=()=>{update(row,field,input.value.trim());save(row);refresh()};
    input.onkeydown=e=>{if(e.key==='Enter')el('list').rows[i+1]?.cells[j+1].firstChild.focus()};
@@ -110,10 +102,6 @@ function render(){
     render();
    };
    const td=tr.insertCell();td.append(input)
-   if(field==='shopee'){
-    const a=document.createElement('a');a.textContent='เปิด Shopee ↗';a.target='_blank';a.rel='noopener noreferrer';a.hidden=true
-    input.style.height='42px';input.onblur=()=>showShop(row);td.append(a)
-   }
    if(field==='brief'){
     const b=document.createElement('button')
     b.type='button';b.className='manual';b.textContent=(row.coverName||row.coverFeature||row.coverPlace)?'แก้ข้อมูลปก':'ข้อมูลปก'
@@ -128,7 +116,7 @@ function render(){
     td.append(b)
    }
   });
-  if(row.clipName){const title=document.createElement('small');title.textContent='✓ '+row.clipName;tr.cells[3].append(title)}
+  if(row.clipName){const title=document.createElement('small');title.textContent='✓ '+row.clipName;tr.cells[2].append(title)}
   const cell=tr.insertCell();
   cell.tabIndex=0;cell.className='picture';
   cell.onclick=()=>cell.focus();
@@ -150,10 +138,6 @@ function render(){
    const file=Array.from(event.clipboardData.files).find(x=>x.type.startsWith('image/'));
    if(file){event.preventDefault();event.stopPropagation();picture(row,file,cell)}
   },true);
-  const box=document.createElement('input');box.type='checkbox';
-  box.setAttribute('aria-label','ยืนยัน Showcase '+row.number);
-  box.onchange=()=>{if(row.draftProduct&&box.checked){confirmDraft(row);return}row.showcase=box.checked;save(row);refresh();if(box.checked){if(!row.name&&!row.shopee)row.name="";startJob(row)}};
-  tr.insertCell().append(box);
   tr.insertCell();
   const button=document.createElement('button');
   button.onclick=()=>startJob(row)
@@ -239,13 +223,13 @@ el('batch').onclick=async function(){
  this.disabled=true
  try{
  await pull()
- const seen=new Set(rows.filter(r=>states.has(r.id)||r.status).map(r=>r.tiktok))
+ const seen=new Set(rows.filter(r=>states.has(r.id)||r.status).map(productLink))
  const selected=rows.filter((r,i)=>{
- if(el('list').rows[i].hidden||!valid(r.tiktok,'tiktok.com')||seen.has(r.tiktok)||states.has(r.id)||r.status)return false
- seen.add(r.tiktok);return true
+ if(el('list').rows[i].hidden||!productChannel(productLink(r))||seen.has(productLink(r))||states.has(r.id)||r.status)return false
+ seen.add(productLink(r));return true
  })
  if(!selected.length){el('productionInfo').textContent='ยังไม่มีลิงก์ใหม่ในแถวที่แสดง';return}
- if(!confirm('ยืนยันว่าเพิ่มสินค้าใน Showcase แล้วและเริ่มผลิต '+selected.length+' คลิป จากแถว '+selected.map(r=>r.number).join(', ')+' ใช่ไหม'))return
+ if(!confirm('เริ่มผลิต '+selected.length+' คลิป จากแถว '+selected.map(r=>r.number).join(', ')+' ใช่ไหม'))return
  let count=0
  for(const row of selected){
  row.showcase=true;save(row);await startJob(row)
@@ -254,47 +238,6 @@ el('batch').onclick=async function(){
  el('productionInfo').textContent='เข้าคิวแล้ว '+count+' จาก '+selected.length+' แถว · ติดตามในหน้าทำและตรวจคลิป'
  }catch{el('productionInfo').textContent='ตรวจคิวไม่สำเร็จ ลองใหม่อีกครั้ง'}finally{this.disabled=false}
 }
-
-const lookupTimers=new Map()
-function showShop(r){
- const td=el('list').rows[rows.indexOf(r)]?.cells[2]
- if(!td)return
- const input=td.firstChild,a=td.querySelector('a')
- if(!a)return
- if(document.activeElement!==input)input.value=r.shopee||''
- input.placeholder=({queued:'เข้าคิวค้นหา',searching:'กำลังค้นหา…',empty:'ไม่พบรุ่นที่ตรง',failed:'ค้นหาไม่ได้',retry:'รอเชื่อมต่อ'})[r.shopState]||'ลิงก์ Shopee'
- a.hidden=!valid(r.shopee,'shopee.co.th')
- if(!a.hidden)a.href=r.shopee
-}
-function queueShop(r){
- clearTimeout(lookupTimers.get(r.id))
- if(!valid(r.tiktok,'tiktok.com')||r.shopee)return
- r.lookupSince=Date.now();r.shopState='queued'
- lookupTimers.set(r.id,setTimeout(()=>{lookupTimers.delete(r.id);pollShop()},350))
-}
-let pollingShop=false
-async function pollShop(){
- if(pollingShop)return
- pollingShop=true
- try{
- const jobs=rows.filter(r=>!lookupTimers.has(r.id)&&!r.shopee&&valid(r.tiktok,'tiktok.com')&&['queued','searching','retry'].includes(r.shopState))
- for(let i=0;i<jobs.length;i+=100){
- const batch=jobs.slice(i,i+100)
- const payload=batch.map(r=>({t:r.tiktok,v:r.variant||''}))
- const result=await teamRPC('queue',payload,undefined,'early').catch(()=>null)
- batch.forEach((r,j)=>{
- const {t,v}=payload[j]
- if(r.tiktok!==t||(r.variant||'')!==v||r.shopee||!rows.includes(r))return
- const x=result?.find(o=>o.t===t&&o.v===v)
- r.shopState=x?.state||(result?'failed':'retry')
- if(x?.link&&valid(x.link,'shopee.co.th'))r.shopee=r.autoShop=x.link
- save(r);showShop(r)
- if((['empty','failed'].includes(r.shopState)||Date.now()-(r.lookupSince||0)>30000)&&!r.shopee&&!states.has(r.id)&&!r.status&&!r.showcase&&!r.draftProduct&&!starting.has(r.id)&&!rows.some(other=>other!==r&&other.tiktok===r.tiktok&&(other.variant||'')===(r.variant||'')&&(states.has(other.id)||starting.has(other.id))))startJob(r,true)
- })
- }
- }finally{pollingShop=false}
-}
-setInterval(()=>{if(!document.hidden)pollShop()},5000)
 
 let resettingProducts=false
 el('resetProducts').onclick=()=>{
@@ -309,7 +252,7 @@ el('resetProducts').onclick=()=>{
  const unlock=()=>{panel.inert=false;resettingProducts=false}
  tx.onabort=()=>{unlock();el('info').textContent='รีเซตไม่สำเร็จ ข้อมูลเดิมยังอยู่'}
  tx.oncomplete=()=>{
-  lookupTimers.forEach(timer=>clearTimeout(timer));lookupTimers.clear()
+
   rows.splice(0,rows.length,...fresh);selected=undefined
   const q=document.querySelector('.tools input[type=search]'),f=document.querySelector('.tools select')
   if(q)q.value=''

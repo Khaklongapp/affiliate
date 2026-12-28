@@ -8,9 +8,9 @@ function applyFilter(){
  rows.forEach((r,i)=>{
  const tr=el('list').rows[i]
  if(!tr)return
- const found=fields.some(k=>String(r[k]||'').toLowerCase().includes(query.value.trim().toLowerCase()))
+ const found=[...fields,'tiktok','shopee'].some(k=>String(r[k]||'').toLowerCase().includes(query.value.trim().toLowerCase()))
  const state=filter.value
- tr.hidden=!found||!(state==='ทุกสถานะ'||state===r.status||(state==='พร้อมผลิต'&&tr.cells[8].textContent===state&&!r.clip)||(state==='เก็บใน Drive แล้ว'&&r.archive?.version===r.version))
+ tr.hidden=!found||!(state==='ทุกสถานะ'||state===r.status||(state==='พร้อมผลิต'&&tr.cells[6].textContent===state&&!r.clip)||(state==='เก็บใน Drive แล้ว'&&r.archive?.version===r.version))
  if(!tr.hidden)n++
  })
  summary.textContent='แสดง '+n+' รายการ'

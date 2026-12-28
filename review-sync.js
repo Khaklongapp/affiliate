@@ -7,7 +7,7 @@ function queueReview(row){
  if(selected===row.id){el('sendState').textContent=text;el('retryReview').hidden=sending.has(row.id)||!!row.reviewJob}}
  async function upload(){
  set('กำลังส่งตรวจบนมือถือ')
- const data=Object.fromEntries(['id','number',...fields,'version','status','revision','note','showcase','imageJob'].map(k=>[k,row[k]]))
+ const data=Object.fromEntries(['id','number',...fields,'tiktok','shopee','sourceChannel','version','status','revision','note','showcase','imageJob'].map(k=>[k,row[k]]))
  const files={clip:row.clip,cover:row.coverFile||await makeCover(row.clip)}
  if(row.voiceFile)files.voice=row.voiceFile
  if(v!==row.version)return

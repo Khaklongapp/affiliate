@@ -102,69 +102,59 @@ function libraryRow(x){
  tr.insertCell().textContent=x.data.name
  tr.insertCell().textContent=x.creator_label||'—'
  tr.insertCell().textContent=when(x)
- const links=tr.insertCell(),input=el('input'),status=el('small'),save=btn('บันทึก',()=>send('shopee',true))
- input.type='url';input.placeholder='วางลิงก์สินค้า Shopee';input.value=drafts.get(x.job)??x.data.shopee??''
- input.setAttribute('aria-label','ลิงก์ Shopee '+name(x))
- links.append(input,save,status)
- if(!x.data.shopee)status.textContent='รอลิงก์ Shopee · หากหาไม่พบให้วางลิงก์เอง'
- const manual=x.data.manualShopee===true||!x.data.shopee
- const actions=tr.insertCell(),buttons={},checks={},views={}
+ const links=tr.insertCell(),actions=tr.insertCell(),status=el('small'),input=el('input')
  actions.className='publishButtons'
  if(tab==='posts')platformStatus(tr,x)
- const state=k=>x.delivery?.[k]
- const locked=k=>!canReview||x.old||x.data.coverSeconds!==0.5||(x.data.targetPlatform&&x.data.targetPlatform!==k)||(state(k)&&state(k)!=='check')
- function refresh(){
- const wait=sending.has(x.job)
- input.disabled=!!locked('shopee')||wait
- save.disabled=input.disabled||!input.value.trim()||input.value.trim()===(x.data.shopee||'')
- for(const k of ['shopee','tiktok']){
- const link=k==='shopee'?input.value.trim():x.data.tiktok
- const ok=!!link&&link===x.link_ok?.[k]&&link===x.data[k]
- checks[k].textContent=ok?'✓ ผ่านลิงก์แล้ว':'ผ่านลิงก์'
- checks[k].disabled=ok||!!locked(k)||wait||!link||link!==x.data[k]
- views[k].disabled=!link||!/^https:\/\//i.test(link)
- buttons[k].disabled=!!locked(k)||wait||!link||!x.data.tiktok
+ const platforms={tiktok:'TikTok',shopee:'Shopee'}
+ const missing=Object.keys(platforms).filter(k=>!x.data[k])
+ const locked=k=>!canReview||x.old||x.data.coverSeconds!==0.5||(x.data.targetPlatform&&x.data.targetPlatform!==k)||(x.delivery?.[k]&&x.delivery[k]!=='check')
+ for(const [k,label] of Object.entries(platforms)){
+ const link=x.data[k],state=x.delivery?.[k],box=el('div')
+ if(link&&productChannel(link)===k){
+ const a=el('a',label+' ↗ '+link);a.href=link;a.target='_blank';a.rel='noopener noreferrer';links.append(a)
  }
+ const b=btn('อัปโหลด '+label,()=>send(k,false),k)
+ b.disabled=!!locked(k)||!link||sending.has(x.job)
+ box.append(b,el('small',stages[state]||(!link?'รอลิงก์':x.data[k==='tiktok'?'manualTiktok':'manualShopee']?'รอกดอัปโหลด':'รอเข้าคิว')))
+ actions.append(box)
  }
- for(const k of ['shopee','tiktok']){
- const box=el('div'),b=buttons[k]=btn(k==='shopee'?'Shopee':'TikTok',()=>send(k),k)
- box.append(b,el('small',stages[state(k)]||(x.old?'รุ่นเก่า':locked(k)?'ไม่พร้อมส่ง':k==='shopee'&&manual?'รอกดอัปโหลด':'อัตโนมัติ')));const label=b.textContent
- b.textContent=k==='shopee'?'อัปโหลด Shopee':'ลองโพสต์ TikTok อีกครั้ง'
- views[k]=btn('เปิด '+label,()=>window.open(k==='shopee'?input.value.trim():x.data.tiktok,'_blank','noopener,noreferrer'))
- checks[k]=btn('ผ่านลิงก์',async()=>{
- const link=x.data[k]
- if(!link||checks[k].disabled||!confirm('ตรวจสินค้าและรุ่นตรงแล้ว ยืนยันผ่านลิงก์ '+label+'?\n'+link+'\nยังไม่โพสต์คลิป'))return
- sending.add(x.job);refresh()
+ if(missing.some(k=>!locked(k))){
+ input.type='url';input.placeholder='วางลิงก์ '+missing.map(k=>platforms[k]).join('/')
+ input.value=drafts.get(x.job)||''
+ const save=btn('บันทึก',()=>send(productChannel(input.value),true))
+ input.oninput=()=>{drafts.set(x.job,input.value);status.textContent='ยังไม่บันทึก'}
+ input.onkeydown=e=>{if(e.key==='Enter')save.click()}
+ links.append(input,save)
+ }
+ links.append(status)
+ async function send(k,only){
+ if(sending.has(x.job))return
+ if(!k||locked(k)||(only&&!missing.includes(k))){status.textContent='กรุณาใส่ลิงก์สินค้าในช่องทางที่ขาด';return}
+ const link=only?input.value.trim():x.data[k]
+ if(!only&&!confirm('โพสต์สาธารณะและปักตะกร้า '+platforms[k]+'?\n'+name(x)+'\n'+link))return
+ sending.add(x.job);status.textContent='กำลังบันทึก…'
  try{
- const res=await mobileRPC('approve_link',{job:x.job,version:x.version,kind:k,link,previous:x.data.shopee||''})
- if(res.state!=='verified')throw Error()
- x.link_ok={...x.link_ok,[k]:link};status.textContent='ผ่านลิงก์ '+label+' แล้ว ยังไม่โพสต์'
- }catch{status.textContent='ตรวจสอบลิงก์ล่าสุดแล้วลองอีกครั้ง'}
- finally{sending.delete(x.job);refresh()}
- })
- box.append(views[k]);b.hidden=!(state(k)==='check'||(k==='shopee'&&manual&&!state(k)&&!locked(k)));actions.append(box)
- }
- input.oninput=()=>{drafts.set(x.job,input.value);status.textContent='ยังไม่บันทึก';refresh()}
- input.onkeydown=e=>{if(e.key==='Enter'&&!save.disabled)save.click()}
- refresh()
- async function send(k,only=false){
- if(sending.has(x.job)||locked(k))return
- const link=k==='shopee'?input.value.trim():x.data.tiktok
- if(k==='shopee'&&!/^https:\/\/(?:s\.shopee\.co\.th\/[a-z0-9]+\/?|shopee\.co\.th\/(?:(?:product|opaanlp)\/\d+\/\d+|[^?#]+-i\.\d+\.\d+)\/?)(?:[?#]\S*)?$/i.test(link)){status.textContent='กรุณาวางลิงก์หน้าสินค้า Shopee';return}
- if(!only&&buttons[k].disabled)return
- if(!only&&!confirm('โพสต์สาธารณะบน '+(k==='shopee'?'Shopee':'TikTok')+' พร้อมปักตะกร้า?\n'+name(x)+'\n'+link+'\nถ้ามือถือออฟไลน์ ระบบจะส่งเมื่อเชื่อมต่อ'))return
- sending.add(x.job);refresh();status.textContent='กำลังบันทึก…'
- try{
- if(!only&&k==='tiktok')await mobileRPC('approve_link',{job:x.job,version:x.version,kind:k,link})
- const r=await mobileRPC(only?'save_link':k==='shopee'?'upload_shopee':'publish_one',{job:x.job,version:x.version,kind:k,link,previous:x.data.shopee||''})
- if(k==='shopee'){drafts.delete(x.job);x.data.shopee=link}
- if(!only){x.delivery={...x.delivery,[k]:r.state};buttons[k].nextSibling.textContent=stages[r.state];if(tab==='posts'&&tr.isConnected){tr.lastElementChild.remove();platformStatus(tr,x)}}
- status.textContent=only?(manual?'บันทึกแล้ว · รอกดอัปโหลด Shopee':'บันทึกแล้ว'):'เข้าคิวแล้ว'
- }catch{status.textContent='ส่งไม่สำเร็จ ตรวจลิงก์และสถานะล่าสุดก่อนลองใหม่'}
- finally{sending.delete(x.job);refresh()}
+ const r=await mobileRPC(only?'save_link':'upload_channel',{job:x.job,version:x.version,kind:k,link,previous:x.data[k]||''})
+ if(only){drafts.delete(x.job);x.data[k]=link;x.data[k==='tiktok'?'manualTiktok':'manualShopee']=true}
+ else x.delivery={...x.delivery,[k]:r.state}
+ $('notice').textContent=only?'บันทึกแล้ว · กดอัปโหลด '+platforms[k]+' เมื่อต้องการโพสต์':'ส่งเข้าคิวแล้ว'
+ }catch{status.textContent='ทำรายการไม่ได้ กรุณาตรวจลิงก์และสถานะล่าสุด';return}
+ finally{sending.delete(x.job)}
+ draw(true);await reload()
  }
 }
-
+async function discard(x){
+ if(busy||!canReview||x.state!=='pending'||!confirm('ลบ '+name(x)+' ออกจากห้องตรวจคลิป? งานนี้จะไม่ถูกโพสต์'))return
+ busy=true
+ try{
+ await mobileRPC('discard',{job:x.job,version:x.version})
+ if(view.open)view.close()
+ all=all.filter(y=>y.job!==x.job);draw(true)
+ $('notice').textContent='ลบออกจากห้องตรวจแล้ว'
+ }catch{(view.open?$('message'):$('notice')).textContent='ลบไม่ได้ กรุณาตรวจสถานะล่าสุด'}
+ finally{busy=false}
+ await reload()
+}
 const videos=new Map(),labels=new Map()
 let order=[],anchor='',ahead=[],working=false
 function paint(k){
@@ -210,7 +200,7 @@ function draw(force=false){
  for(const k in tabs){buttons[k].textContent=tabs[k]+(['list','posts'].includes(k)?'':'  '+filtered.filter(x=>x.state===k).length);buttons[k].classList.toggle('active',tab===k)}
  const list=tab==='list'||tab==='posts'
  $('trackingTitle').hidden=tab!=='posts'
- const rows=filtered.filter(x=>x.state===(list?'approved':tab)&&[x.creator_label,name(x),x.data.name,x.data.tiktok].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
+ const rows=filtered.filter(x=>x.state===(list?'approved':tab)&&[x.creator_label,name(x),x.data.name,x.data.tiktok,x.data.shopee].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
  const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x),x.delivery,x.post_urls,x.link_ok,x.data.tiktok,x.data.shopee,x.old]))
  if(!force&&sig===stamp)return
  if(!force&&list&&(sending.size||(document.activeElement?.tagName==='INPUT'&&table.contains(document.activeElement))))return
@@ -230,7 +220,7 @@ function draw(force=false){
  if(canReview&&x.state==='pending'){
  const top=el('div');top.className='reviewTop'
  top.onclick=e=>e.stopPropagation()
- top.append(btn('แก้ไข',()=>editRequest(x)),btn('ผ่าน',()=>decide(x),'yes'))
+ top.append(btn('แก้ไข',()=>editRequest(x)),btn('ลบ',()=>discard(x),'removeClip'),btn('ผ่าน',()=>decide(x),'yes'))
  art.append(top)
  }else{const status=el('b',tabs[x.state]);status.className=x.state;art.append(status)}
  const title=el('h3',name(x));title.title=x.data.name
@@ -299,7 +289,7 @@ async function open(x){
  view.showModal()
  if(canReview&&x.state==='pending'){
  const bar=el('div');bar.className='actions'
- bar.append(btn('แก้ไข',()=>editRequest(x)),btn('ผ่าน',()=>decide(x),'yes'))
+ bar.append(btn('แก้ไข',()=>editRequest(x)),btn('ลบ',()=>discard(x),'removeClip'),btn('ผ่าน',()=>decide(x),'yes'))
  controls.append(bar)
  }
  try{
