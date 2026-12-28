@@ -7,7 +7,7 @@ if(session)sessionStorage.gvsession=session
 const localKey=location.hash.match(/^#pair=([a-f0-9]{48})$/)
 if(localKey){sessionStorage.station=localKey[1];history.replaceState(null,'','/')}
 async function request(op,payload={},credential=session,mobile=false){
- const res=await fetch(mobile==='early'?api.replace('gv_team','gv_early'):mobile==='production'?api.replace('gv_team','gv_production'):mobile?api.replace('gv_team','gv_mobile'):api,{method:'POST',headers:{apikey:'sb_publishable_s_7d-CsObtAr6gTuRuTnog_aR2h1IlB','Content-Type':'application/json'},body:JSON.stringify({op,payload,credential}),cache:'no-store'})
+ const res=await fetch(mobile==='asus'?api.replace('gv_team','gv_asus'):mobile==='early'?api.replace('gv_team','gv_early'):mobile==='production'?api.replace('gv_team','gv_production'):mobile?api.replace('gv_team','gv_mobile'):api,{method:'POST',headers:{apikey:'sb_publishable_s_7d-CsObtAr6gTuRuTnog_aR2h1IlB','Content-Type':'application/json'},body:JSON.stringify({op,payload,credential}),cache:'no-store'})
  const data=await res.json()
  if(!res.ok){
  if(data.message==='denied'&&op!=='login'){forget();location.reload()}
@@ -134,6 +134,14 @@ async function start(){
  const h=document.querySelector('header');const library=node('a',location.pathname==='/clips.html'?'ตารางสินค้า':'ทำและตรวจคลิป');library.href=location.pathname==='/clips.html'?'/':'/clips.html';library.style.color='#83edcf';h.append(library);if(location.pathname!=='/mobile.html'){const a=node('a','ตรวจงานบนมือถือ ↗');a.href='/mobile.html';a.style.color='#83edcf';h.append(a)}
  h.append(node('span',me.label+' · '+levels[me.level]))
  h.append(button(me.username?'บัญชีของฉัน':'ตั้งชื่อผู้ใช้',()=>editAccount(me)))
+ if(me.level==='admin'){
+ const control=node('button','ควบคุม ASUS')
+ control.type='button';control.style.color='#101922';control.style.background='#61ebc1'
+ control.onclick=()=>window.openAsus?.()
+ h.append(control)
+ window.asusRPC=(op,payload)=>request(op,payload,undefined,'asus')
+ const script=document.createElement('script');script.src='/asus.js?v=1';script.onerror=()=>control.textContent='โหลด ASUS ไม่ได้ กรุณารีเฟรช';document.body.append(script)
+ }
  if(me.level==='admin'){const link=node('a','จัดการ Skill');link.href='/skills.html';link.style.color='#83edcf';h.append(link);}
  if(me.level==='admin'&&me.id==='76d90828-ec6b-462d-8631-1b7f13dfa9e3'){
  const modal=node('dialog','');modal.id='members';modal.onclose=()=>modal.replaceChildren();document.body.append(modal)
