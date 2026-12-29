@@ -54,6 +54,10 @@ async function reload(){
  try{
  const [reviews,products,loaded]=await Promise.all([mobileRPC('queue'),canReview?teamRPC('list').catch(()=>[]):[],pull().then(()=>true,()=>false)])
  items=reviews
+ const versions=new Map(products.map(p=>[p.id,Number(p.version)]))
+ for(const x of items)if(x.state==='approved')x.old=versions.get(x.data.id)!==Number(x.version)
+ const preview=el('review').querySelector('.caption-preview')
+ if(preview)preview.refreshCaption(items.find(x=>x.job===preview.dataset.job))
  productionFresh=loaded
  if(loaded)productionLoaded=true
  if(productionLoaded)for(const data of products)if(!cancelledProduct(data.id)&&data.showcase&&data.tiktok&&!data.version&&!items.some(i=>i.data.id===data.id))items.push({state:'product',data,job:data.id,parts:{},changed:null})
@@ -69,6 +73,8 @@ async function openJob(x){
  d.oncancel=e=>{if(close.disabled)e.preventDefault()}
  d.onclose=()=>{urls.forEach(URL.revokeObjectURL);d.replaceChildren()}
  d.replaceChildren(close,node('h2',x.data.name||'ตรวจงาน'),node('p',[x.data.variant,x.data.brief,x.verdict?.note].filter(Boolean).join(' · ')))
+ const preview=window.gvCaptionPreview?.(x)
+ if(preview)d.append(preview)
  if(x.data.targetPlatform==='shopee')d.append(node('strong','ตรวจเฉพาะ Shopee · TikTok โพสต์แล้ว'))
  for(const [key,title] of [['tiktok','TikTok'],['shopee','Shopee']]){
  if(key==='tiktok'&&x.delivery?.tiktok==='link_retired')continue
@@ -134,7 +140,7 @@ form.onsubmit=async e=>{
  }catch(err){notice(err.message)}finally{b.disabled=false}
 }
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)el('hint').hidden=true
-reload();setInterval(()=>{if(!document.hidden&&!el('review').open&&tab!=='add')reload()},12000)
+reload();setInterval(()=>{if(!document.hidden&&(!el('review').open||el('review').querySelector('.caption-preview'))&&tab!=='add')reload()},12000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()})
 
 

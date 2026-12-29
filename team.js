@@ -149,9 +149,10 @@ async function start(){
  h.append(button('จัดการพนักงาน',manage))
  }
  h.append(button('ออกจากระบบ',async()=>{forget();sessionStorage.removeItem('station');try{await request('logout')}finally{location.reload()}}))
- for(const path of (location.pathname==='/clips.html'?['clip-styles','media','revision-options','bulk-approve','clips']:location.pathname==='/skills.html'?['skills']:location.pathname==='/mobile.html'?['clip-styles','notify','media','production','revision-options','bulk-approve','mobile']:['clip-styles','notify','media','production','app','daily-limits','import-products','merge','station','workspace','review-sync'])){
- const version=['mobile','clips'].includes(path)?'ttretry1':['clip-styles','production','app','daily-limits','import-products','workspace'].includes(path)?'daily1912':'styles1'
- await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v='+version;s.onload=resolve;s.onerror=reject;document.body.append(s)})
+ const previews=['captions','caption-preview']
+ for(const path of (location.pathname==='/clips.html'?['clip-styles','media','revision-options','bulk-approve',...previews,'clips']:location.pathname==='/skills.html'?['skills']:location.pathname==='/mobile.html'?['clip-styles','notify','media','production','revision-options','bulk-approve',...previews,'mobile']:['clip-styles','notify','media','production','app','daily-limits','import-products','merge','station','workspace','review-sync'])){
+ const version=path==='bulk-approve'?'bulktop1':[...previews,'mobile','clips'].includes(path)?'caption1915':['clip-styles','production','app','daily-limits','import-products','workspace'].includes(path)?'daily1912':'styles1'
+ await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v='+version;s.onload=resolve;s.onerror=previews.includes(path)?resolve:reject;document.body.append(s)})
  }
  gate.remove();document.body.classList.remove('locked')
  setInterval(async()=>{try{const now=await request('me');if(now.level!==me.level)location.reload()}catch{document.body.classList.add('locked');location.reload()}},60000)

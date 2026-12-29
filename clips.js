@@ -99,11 +99,13 @@ function platformStatus(tr,x){
  }
 }
 
-function libraryRow(x){
+function libraryRow(x,expanded){
  const tr=table.tBodies[0].insertRow(),pic=tr.insertCell(),img=el('img')
  img.item=x;img.alt='โหลดรูป';img.className='productPic';pic.append(img);photoObserver.observe(img)
  img.onclick=()=>galleryView(x,img)
  const title=tr.insertCell();title.append(el('div',name(x)),btn('▶ ดูคลิป',()=>open(x)))
+ const preview=window.gvCaptionPreview?.(x)
+ if(preview){title.append(preview);preview.open=expanded.has(x.job)}
  if(tab==='list'&&retiredTikTok(x))title.append(el('small','TikTok · หยุดอัปโหลดหลังตรวจลิงก์ไม่ผ่าน 2 ครั้ง'))
  tr.insertCell().textContent=x.data.name
  tr.insertCell().textContent=x.creator_label||'—'
@@ -216,16 +218,23 @@ function draw(force=false){
  $('trackingTitle').hidden=tab!=='posts'
  const rows=filtered.filter(x=>x.state===(list?'approved':tab)&&(tab!=='posts'||showInPosts(x))&&[x.creator_label,name(x),x.data.name,retiredTikTok(x)?'':x.data.tiktok,x.data.shopee].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
  approvals.render(rows,tab==='pending',JSON.stringify([person.value,search.value]))
- const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x),x.delivery,x.tiktok_check,x.post_urls,x.link_ok,x.data.tiktok,x.data.shopee,x.old]))
+ const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x),x.delivery,x.tiktok_check,x.post_urls,x.link_ok,x.data.tiktok,x.data.shopee,x.old,x.data.name,x.data.coverName,x.data.coverFeature,x.data.sourceTitle,x.data.targetPlatform]))
  if(!force&&sig===stamp)return
- if(!force&&list&&(sending.size||(document.activeElement?.tagName==='INPUT'&&table.contains(document.activeElement))))return
+ const previews=table.querySelectorAll('.caption-preview')
+ const expanded=new Set([...previews].filter(p=>p.open).map(p=>p.dataset.job))
+ if(!force&&list&&(sending.size||(document.activeElement?.tagName==='INPUT'&&table.contains(document.activeElement)))){
+  // A focused link field postpones rebuilding the table, but delivery may have advanced.
+  const byJob=new Map(rows.map(x=>[x.job,x]))
+  for(const p of previews)p.refreshCaption(byJob.get(p.dataset.job))
+  return
+ }
  stamp=sig;photoObserver.disconnect();observer.disconnect();queue.length=0
  labels.clear();order=tab==="pending"?rows.filter(x=>x.parts?.clip).reverse():[];if(!order.some(x=>x.job===anchor))anchor=""
  grid.replaceChildren();table.tBodies[0].replaceChildren();table.hidden=!list
  for(const [k,v] of cache)if(!rows.some(x=>coverKey(x)===k)){URL.revokeObjectURL(v);cache.delete(k)}
  $('notice').textContent=rows.length?'':'ยังไม่มีรายการในหมวดนี้'
  for(const x of rows){
- if(list){libraryRow(x);continue}
+ if(list){libraryRow(x,expanded);continue}
  const card=el('article'),art=el('div'),info=el('div'),actions=el('div')
  art.className='art';info.className='info';actions.className='actions'
  if(x.parts?.cover){

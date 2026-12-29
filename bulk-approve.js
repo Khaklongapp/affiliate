@@ -6,6 +6,7 @@ window.GVBulkApproval=function({refresh,lock,light=false}){
  bar.setAttribute('aria-label','อนุมัติหลายคลิป')
  bar.innerHTML='<label><input type="checkbox" id="bulk-check"><span>อนุมัติทุกโพสต์</span><b></b></label><small id="bulk-tip"></small><button type="button" id="bulk-apply" hidden></button><div role="status"></div>'
  const box=bar.querySelector('input'),number=bar.querySelector('b'),tip=bar.querySelector('small'),button=bar.querySelector('button'),status=bar.querySelector('[role=status]')
+ const top=document.getElementById('bulk-top')
  box.setAttribute('aria-describedby','bulk-tip')
  document.getElementById('tabs').after(bar)
  let shown=[],selected=[],pending=false,scope=null,visible=false
@@ -20,15 +21,25 @@ window.GVBulkApproval=function({refresh,lock,light=false}){
   button.hidden=!selected.length&&!pending
   button.disabled=pending
   button.textContent=pending?'กำลังอนุมัติ…':'ยืนยันอนุมัติ '+selected.length+' คลิป'
+  top.hidden=bar.hidden||(!shown.length&&!pending)
+  top.disabled=pending
+  top.textContent=pending?'กำลังอนุมัติ…':selected.length?'ยืนยันที่เลือก '+selected.length+' คลิป':'อนุมัติทุกโพสต์ · '+shown.length+' คลิป'
   tip.textContent=selected.length?(shown.length>selected.length?'ไม่รวมคลิปที่เข้ามาใหม่ · ':'')+'คลิปที่มีลิงก์จะเข้าคิวโพสต์อัตโนมัติ':''
  }
- box.onchange=()=>{
-  selected=box.checked?shown.slice():[]
+ function select(checked){
+  if(!canReview||!visible||pending)return
+  selected=checked?shown.slice():[]
   status.textContent=''
   paint()
  }
- button.onclick=async()=>{
-  if(!canReview||pending||!selected.length)return
+ box.onchange=()=>select(box.checked)
+ top.onclick=()=>{
+  if(!selected.length)select(true)
+  return approve()
+ }
+ button.onclick=approve
+ async function approve(){
+  if(!canReview||!visible||pending||!selected.length)return
   const items=selected.slice()
   if(!confirm('ยืนยันอนุมัติ '+items.length+' คลิปที่เลือกไว้?\nคลิปที่มีลิงก์จะเข้าคิวโพสต์อัตโนมัติตามช่องทางที่มีลิงก์'))return
   pending=true
