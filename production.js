@@ -33,11 +33,12 @@ async function startJob(row,draft=false){
  starting.add(row.id);refresh()
  try{
  const data=Object.fromEntries(['id','number',...fields,'coverName','coverFeature','coverPlace','showcase'].map(k=>[k,row[k]]))
- Object.assign(data,{speaker:row.speaker||defaultSpeaker,tiktok:row.tiktok||'',shopee:row.shopee||'',showcase:true,sourceChannel:channel})
+ const selection=productSelections(row,job&&job.state!=='failed'?job:null)
+ Object.assign(data,selection,{tiktok:row.tiktok||'',shopee:row.shopee||'',showcase:true,sourceChannel:channel})
  const auto=!data.name||!row.image
  if(auto)data.name='กำลังดึงข้อมูล '+(channel==='shopee'?'Shopee':'TikTok')
  const j=await prodRPC('start',{data,photo:auto?null:await asPhoto(row.image)})
- row.speaker=data.speaker;save(row)
+ Object.assign(row,selection);save(row)
  states.set(row.id,j)
  msg.textContent='แถว '+row.number+' · '+statusFor(j)+(!j.photo&&!j.capture?' · รอค้นหา':'')+(!j.guide?' · งานจะเริ่มเมื่อ Admin อัปโหลด Skill':'')
  }catch(err){msg.textContent='เปิดงานไม่ได้ · '+err.message}finally{starting.delete(row.id);refresh()}

@@ -76,12 +76,13 @@ async function galleryView(x,img){
  $('message').textContent=(data?.length?'':'รูปอื่นยังไม่พร้อม · ')+'แตะรูปเล็กเพื่อเลือก หรือกดรูปใหญ่ค้างเพื่อคัดลอก'
  }catch{if(id===token)$('message').textContent='โหลดรูปเพิ่มเติมไม่ได้ กรุณาเปิดใหม่'}
 }
+const checkReason=(x,k)=>k==='tiktok'&&x.delivery?.tiktok==='check'&&x.tiktok_check
 function platformStatus(tr,x){
  const cell=tr.insertCell();cell.className='tracking'
  for(const k of ['shopee','tiktok']){
  const state=x.delivery?.[k]
  const title=k==='shopee'?'Shopee':'TikTok'
- const text=({posted:'โพสต์สำเร็จ',preparing:'กำลังโพสต์',submitting:'กำลังโพสต์ · รอยืนยัน',submitted:'ส่งแล้ว · รอตรวจผล',android:'กำลังเตรียมโพสต์'})[state]||stages[state]||'ยังไม่ได้สั่งโพสต์'
+ const text=checkReason(x,k)||({posted:'โพสต์สำเร็จ',preparing:'กำลังโพสต์',submitting:'กำลังโพสต์ · รอยืนยัน',submitted:'ส่งแล้ว · รอตรวจผล',android:'กำลังเตรียมโพสต์'})[state]||stages[state]||'ยังไม่ได้สั่งโพสต์'
  const line=el('div',title+' · '+text)
  line.className=state==='posted'?'sent':state?'progress':'idle'
  try{
@@ -115,7 +116,7 @@ function libraryRow(x){
  }
  const b=btn('อัปโหลด '+label,()=>send(k,false),k)
  b.disabled=!!locked(k)||!link||sending.has(x.job)
- box.append(b,el('small',stages[state]||(!link?'รอลิงก์':x.data[k==='tiktok'?'manualTiktok':'manualShopee']?'รอกดอัปโหลด':'รอเข้าคิว')))
+ box.append(b,el('small',checkReason(x,k)||stages[state]||(!link?'รอลิงก์':x.data[k==='tiktok'?'manualTiktok':'manualShopee']?'รอกดอัปโหลด':'รอเข้าคิว')))
  actions.append(box)
  }
  if(missing.some(k=>!locked(k))){
@@ -195,13 +196,22 @@ function plan(){
 }
 document.addEventListener?.('visibilitychange',warm)
 
+const approvals=GVBulkApproval({
+ lock:value=>{busy=value;grid.inert=value},
+ async refresh(done){
+  all=all.filter(x=>!done.some(item=>item.job===x.job))
+  draw(true)
+  await reload()
+ }
+})
 function draw(force=false){
  const filtered=all.filter(x=>!person.value||x.creator===person.value)
  for(const k in tabs){buttons[k].textContent=tabs[k]+(['list','posts'].includes(k)?'':'  '+filtered.filter(x=>x.state===k).length);buttons[k].classList.toggle('active',tab===k)}
  const list=tab==='list'||tab==='posts'
  $('trackingTitle').hidden=tab!=='posts'
  const rows=filtered.filter(x=>x.state===(list?'approved':tab)&&[x.creator_label,name(x),x.data.name,x.data.tiktok,x.data.shopee].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
- const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x),x.delivery,x.post_urls,x.link_ok,x.data.tiktok,x.data.shopee,x.old]))
+ approvals.render(rows,tab==='pending',JSON.stringify([person.value,search.value]))
+ const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x),x.delivery,x.tiktok_check,x.post_urls,x.link_ok,x.data.tiktok,x.data.shopee,x.old]))
  if(!force&&sig===stamp)return
  if(!force&&list&&(sending.size||(document.activeElement?.tagName==='INPUT'&&table.contains(document.activeElement))))return
  stamp=sig;photoObserver.disconnect();observer.disconnect();queue.length=0
@@ -254,7 +264,8 @@ async function reload(){
  finally{loading=false}
 }
 $('close').onclick=()=>view.close()
-view.onclose=()=>{token++;const v=view.querySelector('video');if(v){v.pause();URL.revokeObjectURL(v.src)}$('player').replaceChildren()}
+view.oncancel=e=>{if(busy)e.preventDefault()}
+view.onclose=()=>{token++;view.classList.remove('editing');const v=view.querySelector('video');if(v){v.pause();URL.revokeObjectURL(v.src)}$('player').replaceChildren()}
 function editRequest(x){
  if(busy)return
  token++
@@ -263,22 +274,29 @@ function editRequest(x){
  $('player').replaceChildren()
  $('title').textContent='แจ้งแก้ไขคลิป'
  $('message').textContent=''
- const controls=$('controls'),options=el('div'),note=el('textarea')
+ view.classList.add('editing')
+ const controls=$('controls'),options=el('div'),form=el('fieldset')
  options.className='fixParts'
- const choices=[]
+ const choices={}
  for(const [key,title] of Object.entries({clip:'คลิป',cover:'หน้าปก',voice:'เสียงพากย์'})){
  const label=el('label'),input=el('input')
- input.type='checkbox';input.value=key;choices.push(input);label.append(input,title);options.append(label)
+ input.type='checkbox';input.value=key;choices[key]=input;label.append(input,title);options.append(label)
  }
- note.rows=4;note.maxLength=1500;note.placeholder='เช่น เปลี่ยนข้อความบนปก และลดความเร็วเสียงพากย์'
- const label=el('label','รายละเอียดที่ต้องแก้');label.append(note)
- const send=btn('ส่งแก้ไข',()=>{
- const selected=choices.filter(c=>c.checked).map(c=>c.value)
- if(!selected.length){$('message').textContent='เลือกอย่างน้อย 1 รายการ';return}
- if(!note.value.trim()){$('message').textContent='กรุณาระบุรายละเอียดที่ต้องแก้';note.focus();return}
- decide(x,selected,note.value.trim())
+ const revision=window.GVRevisionOptions(x,choices,$('message'))
+ const send=btn('ส่งแก้ไข',async()=>{
+ if(busy)return
+ const data=revision.read()
+ if(!data||![data.clip,data.cover,data.voice].includes('no')){
+ if(data)$('message').textContent='เลือกส่วนที่ต้องการแก้ หรือเปลี่ยนสไตล์หรือผู้พากย์'
+ $('message').scrollIntoView({block:'nearest'})
+ return
+ }
+ form.disabled=true;send.textContent='กำลังส่ง…'
+ try{await decide(x,data)}
+ finally{form.disabled=false;send.textContent='ส่งแก้ไข'}
  },'yes')
- controls.replaceChildren(el('p',name(x)),el('strong','ต้องการแก้ไขอะไรบ้าง? เลือกได้หลายข้อ'),options,label,send)
+ form.append(el('legend','ส่วนที่ต้องการแก้ · เลือกได้หลายข้อ'),options,revision.panel,send)
+ controls.replaceChildren(el('p',name(x)),form)
  if(!view.open)view.showModal()
  view.scrollTop=0
 }
@@ -300,21 +318,20 @@ async function open(x){
  v.play().catch(()=>{})
  }catch{if(id===token)$('message').textContent='โหลดคลิปไม่สำเร็จ กรุณาเปิดใหม่'}
 }
-async function decide(x,part='',note=''){
+async function decide(x,revision=null){
  if(busy)return
- if(part&&!note){$('message').textContent='กรุณาระบุจุดที่ต้องแก้';return}
  const target=view.open?$('message'):$('notice')
- busy=true;target.textContent='กำลังบันทึก…'
+ busy=true;$('close').disabled=true;target.textContent='กำลังบันทึก…'
  try{
- const data={job:x.job,version:x.version,note}
- for(const k of ['clip','cover','voice'])data[k]=part.includes(k)?'no':'yes'
+ const data={job:x.job,version:x.version,clip:'yes',cover:'yes',voice:'yes',note:'',...revision}
  await mobileRPC('decide',data)
  anchor=order[order.findIndex(y=>y.job===x.job)+1]?.job||''
  if(view.open)view.close()
  all=all.filter(i=>i.job!==x.job);draw(true)
- $('notice').textContent=part?'ส่งแก้แล้ว':'บันทึก '+name(x)+' เข้าตารางแล้ว'
+ $('notice').textContent=revision?'ส่งแก้แล้ว':'บันทึก '+name(x)+' เข้าตารางแล้ว'
  await reload()
- }catch{target.textContent='บันทึกไม่สำเร็จ กรุณาตรวจเวอร์ชันล่าสุด'}finally{busy=false}
+ }catch{target.textContent='บันทึกไม่สำเร็จ กรุณาตรวจเวอร์ชันล่าสุด';target.scrollIntoView({block:'nearest'})}
+ finally{busy=false;$('close').disabled=false}
 }
 reload();setInterval(()=>{if(!document.hidden&&!view.open&&!busy)reload()},12000)
 })()

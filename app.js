@@ -1,12 +1,59 @@
 const el=id=>document.getElementById(id);
 const fields=['link','name','variant','brief'];
 const rows=[]
-const voices={dream:'Dream',jubpy:'จุ๊บปี้',khunkung:'คุณคุง',mesa:'เมษา'}
-const voicePref='gv-speaker-'+teamUser.id
-let defaultSpeaker='dream'
-try{const stored=localStorage.getItem(voicePref);if(Object.hasOwn(voices,stored))defaultSpeaker=stored}catch{}
-const voiceLabel=()=>el('voiceBtn').textContent='เสียงพากย์ · '+voices[defaultSpeaker]
-voiceLabel()
+const voices=window.GVStyles.speakers
+const productOptions={
+ clipStyle:{label:'แนวคลิป',options:window.GVStyles.clipStyles,control:el('defaultClipStyle'),fallback:'auto'},
+ voiceStyle:{label:'แนวการพากย์',options:window.GVStyles.voiceStyles,control:el('defaultVoiceStyle'),fallback:'auto'},
+ speaker:{label:'เสียงพากย์',options:voices,control:el('voiceBtn'),fallback:'khunkung'}
+}
+let producingBatch=false
+function inheritedLabel(pref){return '↳ '+pref.options[pref.value]}
+function optionTitle(select,pref){
+ return select.value?pref.options[select.value]:'ตามค่าเริ่มต้น · '+pref.options[pref.value]
+}
+function chooseDefault(key,value){
+ const pref=productOptions[key]
+ if(producingBatch||!Object.hasOwn(pref.options,value))return
+ pref.value=value
+ try{localStorage.setItem(pref.storage,value)}catch{}
+ if(key==='speaker')el('voiceName').textContent=pref.options[value]
+ for(const select of el('list').querySelectorAll('select.'+key)){
+  select.options[0].textContent=inheritedLabel(pref)
+  select.title=optionTitle(select,pref)
+ }
+}
+for(const [key,pref] of Object.entries(productOptions)){
+ pref.storage='gv-'+key+'-'+teamUser.id
+ pref.value=pref.fallback
+ try{
+  const value=localStorage.getItem(pref.storage)
+  if(Object.hasOwn(pref.options,value))pref.value=value
+ }catch{}
+ if(key==='speaker'){el('voiceName').textContent=pref.options[pref.value];continue}
+ for(const [value,label] of Object.entries(pref.options))pref.control.add(new Option(label,value))
+ pref.control.value=pref.value
+ pref.control.onchange=()=>chooseDefault(key,pref.control.value)
+}
+function productSelections(row,lockedJob){
+ return Object.fromEntries(Object.entries(productOptions).map(([key,pref])=>{
+  const choice=lockedJob?.[key]||row[key]
+  return [key,Object.hasOwn(pref.options,choice)?choice:lockedJob?pref.fallback:pref.value]
+ }))
+}
+function rowOption(row,key,pref){
+ const select=document.createElement('select')
+ select.className=key
+ select.setAttribute('aria-label',pref.label+' แถว '+row.number)
+ select.add(new Option(inheritedLabel(pref),''))
+ for(const [value,label] of Object.entries(pref.options))select.add(new Option(label,value))
+ select.onchange=()=>{
+  if(select.disabled)return
+  row[key]=select.value
+  save(row);refresh()
+ }
+ return select
+}
 let previews,playing
 const voiceDialog=el('voicePicker')
 const voiceMsg=document.createElement('small')
@@ -39,13 +86,11 @@ el('voiceBtn').onclick=()=>{
  box.replaceChildren()
  for(const [id,label] of Object.entries(voices)){
  const b=document.createElement('button')
- b.type='button';b.textContent=(defaultSpeaker===id?'✓  ':'')+label
- b.setAttribute('aria-pressed',String(defaultSpeaker===id))
+ const active=productOptions.speaker.value===id
+ b.type='button';b.textContent=(active?'✓  ':'')+label
+ b.setAttribute('aria-pressed',String(active))
  b.onclick=()=>{
- defaultSpeaker=id
- try{localStorage.setItem(voicePref,id)}catch{}
- voiceLabel();dlg.close()
- for(const opt of document.querySelectorAll('.speaker option[value=""]'))opt.textContent='ตามที่เลือก · '+label
+ chooseDefault('speaker',id);dlg.close()
  }
  const listen=document.createElement('button'),row=document.createElement('div')
  listen.type='button';listen.textContent='▶ ฟังเสียง';listen.disabled=true
@@ -120,9 +165,17 @@ function refresh(){
  rows.forEach((row,i)=>{
   const cells=el('list').rows[i].cells;
   cells[1].firstChild.readOnly=starting.has(row.id)||!!row.status||states.has(row.id)&&states.get(row.id).state!=='failed'
-  const choice=cells[2].querySelector('.speaker')
-  choice.disabled=cells[1].firstChild.readOnly
-  if(choice.disabled)choice.value=states.get(row.id)?.speaker||row.speaker||'dream'
+  const locked=cells[1].firstChild.readOnly
+  const choices=locked?productSelections(row,states.get(row.id)):null
+  for(const select of cells[2].querySelectorAll('select')){
+   const key=select.className,pref=productOptions[key]
+   if(select.disabled!==(locked||producingBatch))select.disabled=locked||producingBatch
+   const value=locked?choices[key]:Object.hasOwn(pref.options,row[key])?row[key]:''
+   if(select.value!==value)select.value=value
+   if(select.dataset.inherit!==String(!value))select.dataset.inherit=String(!value)
+   const title=optionTitle(select,pref)
+   if(select.title!==title)select.title=title
+  }
   const status=check(row);
   if(status==='พร้อมผลิต')ready++;
   cells[6].textContent=status;
@@ -164,9 +217,10 @@ function render(){
    const input=document.createElement('input');
    if(field==='name')input.placeholder='ดึงจากลิงก์';
    input.value=field==='link'?productLink(row):row[field]||'';
-   input.setAttribute('aria-label',field+' '+row.number);
+   if(field==='link')input.placeholder='วางลิงก์สินค้า'
+   input.setAttribute('aria-label',['ลิงก์ TikTok/Shopee','ชื่อสินค้า','สี / รุ่น','หมายเหตุ'][j]+' แถว '+row.number);
    input.oninput=()=>{update(row,field,input.value.trim());save(row);refresh()};
-   input.onkeydown=e=>{if(e.key==='Enter')el('list').rows[i+1]?.cells[j+1].firstChild.focus()};
+   input.onkeydown=e=>{if(e.key==='Enter')el('list').rows[i+1]?.cells[j+1].querySelector('input').focus()};
    input.onpaste=e=>{
     const text=e.clipboardData.getData('text/plain').trimEnd();
     if(!/[\n\t]/.test(text))return;
@@ -181,13 +235,16 @@ function render(){
    };
    const td=tr.insertCell();td.append(input)
    if(field==='name'){
-    const choice=document.createElement('select')
-    choice.className='speaker';choice.setAttribute('aria-label','เสียงพากย์แถว '+row.number)
-    choice.add(new Option('ตามที่เลือก · '+voices[defaultSpeaker],''))
-    for(const [key,label] of Object.entries(voices))choice.add(new Option(label,key))
-    choice.value=row.speaker||''
-    choice.onchange=()=>{row.speaker=choice.value;save(row)}
-    td.append(choice)
+    const group=document.createElement('div')
+    group.className='row-fields'
+    group.append(input)
+    for(const [key,pref] of Object.entries(productOptions)){
+     const label=document.createElement('label')
+     const title=document.createElement('span')
+     title.textContent=pref.label
+     label.append(title,rowOption(row,key,pref));group.append(label)
+    }
+    td.append(group)
    }
    if(field==='brief'){
     const b=document.createElement('button')
@@ -308,7 +365,9 @@ coverButton.onclick=()=>{
 
 el('batch').onclick=async function(){
  this.disabled=true
- el('voiceBtn').disabled=true
+ producingBatch=true
+ for(const pref of Object.values(productOptions))pref.control.disabled=true
+ refresh()
  try{
  await pull()
  const seen=new Set(rows.filter(r=>states.has(r.id)||r.status).map(productLink))
@@ -324,7 +383,11 @@ el('batch').onclick=async function(){
  if(states.has(row.id))count++
  }
  el('productionInfo').textContent='เข้าคิวแล้ว '+count+' จาก '+selected.length+' แถว · ติดตามในหน้าทำและตรวจคลิป'
- }catch{el('productionInfo').textContent='ตรวจคิวไม่สำเร็จ ลองใหม่อีกครั้ง'}finally{this.disabled=false;el('voiceBtn').disabled=false}
+ }catch{el('productionInfo').textContent='ตรวจคิวไม่สำเร็จ ลองใหม่อีกครั้ง'}finally{
+  this.disabled=producingBatch=false
+  for(const pref of Object.values(productOptions))pref.control.disabled=false
+  refresh()
+ }
 }
 
 let resettingProducts=false

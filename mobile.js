@@ -7,7 +7,7 @@ function showChannels(parent,x,links=false){
  const labels={replaced:'เปลี่ยนเป็นเวอร์ชันใหม่',queued:'เข้าคิว',local:'รอเชื่อมมือถือ',android:'พักการโพสต์',preparing:'กำลังใส่ตะกร้าและตรวจคลิป',submitting:'กำลังส่ง · ตรวจผลก่อนลองใหม่',submitted:'ส่งแล้ว · รอตรวจผล',posted:'โพสต์แล้ว',resolution:'ตรวจความละเอียด',check:'ตรวจสอบในแอป',cover_choice:'รอเลือกรูปปก'}
  for(const channel of ['tiktok','shopee']){
  const state=x.delivery[channel];if(!state)continue
- const line=node('p',(channel==='tiktok'?'TikTok':'Shopee')+' · '+(labels[state]||'รอตรวจสอบ'))
+ const line=node('p',(channel==='tiktok'?'TikTok':'Shopee')+' · '+((channel==='tiktok'&&state==='check'&&x.tiktok_check)||labels[state]||'รอตรวจสอบ'))
  line.style.color=state==='posted'?'#007958':'#865100'
  if(links&&x.post_urls?.[channel]){
  const url=new URL(x.post_urls[channel])
@@ -16,7 +16,17 @@ function showChannels(parent,x,links=false){
  }}
  parent.append(line)
  }}
+const approvals=GVBulkApproval({
+ light:true,
+ lock:value=>{el('jobs').inert=value},
+ async refresh(done){
+  items=items.filter(x=>!done.some(item=>item.job===x.job))
+  draw()
+  await reload()
+ }
+})
 function draw(){
+ approvals.render(items,tab==='pending')
  el('tabs').replaceChildren();el('jobs').replaceChildren();el('new').hidden=tab!=='add'
  for(const [k,title] of Object.entries(names)){
  const list=items.filter(i=>i.state===k)
@@ -45,8 +55,10 @@ async function reload(){
  }catch{notice('โหลดคิวไม่สำเร็จ โปรดตรวจอินเทอร์เน็ต')}
 }
 async function openJob(x){
+ if(approvals.busy)return
  const d=el('review'),urls=[],close=node('button','ปิด')
  close.onclick=()=>d.close();close.className='exit'
+ d.oncancel=e=>{if(close.disabled)e.preventDefault()}
  d.onclose=()=>{urls.forEach(URL.revokeObjectURL);d.replaceChildren()}
  d.replaceChildren(close,node('h2',x.data.name||'ตรวจงาน'),node('p',[x.data.variant,x.data.brief,x.verdict?.note].filter(Boolean).join(' · ')))
  if(x.data.targetPlatform==='shopee')d.append(node('strong','ตรวจเฉพาะ Shopee · TikTok โพสต์แล้ว'))
@@ -55,6 +67,7 @@ async function openJob(x){
  if(x.delivery)showChannels(d,x,true)
  if(Object.values(x.delivery||{}).includes('android')){const loc=node('p','ตำแหน่งไฟล์ในมือถือ · Movies/GadgetVideo/'+x.job);loc.style.overflowWrap='anywhere';d.append(loc)}
  const form=node('form',''),msg=node('p','กำลังรับไฟล์…')
+ msg.setAttribute('role','status')
  d.append(form,msg)
  const can=canReview&&x.state==='pending'
  try{
@@ -75,15 +88,26 @@ async function openJob(x){
  }
  msg.textContent=''
  if(!can)return
- const note=node('textarea','');note.placeholder='หมายเหตุ · ระบุจุดแก้เมื่อไม่ผ่าน';note.maxLength=1500;note.name='note'
  const send=node('button','บันทึกผลตรวจ')
- form.append(note,node('p',x.data.targetPlatform==='shopee'?'ผ่านแล้วเก็บเข้าคลัง':'ผ่านแล้วโพสต์ TikTok อัตโนมัติ ถ้ามีลิงก์ Shopee จะโพสต์ทั้งสองช่องทาง'),send)
+ const parts={clip:form.elements.clip,voice:form.elements.voice,cover:form.elements.cover}
+ const hint=node('p',x.data.targetPlatform==='shopee'?'ผ่านแล้วเก็บเข้าคลัง':'ผ่านแล้วโพสต์ TikTok อัตโนมัติ ถ้ามีลิงก์ Shopee จะโพสต์ทั้งสองช่องทาง')
+ const revision=window.GVRevisionOptions(x,parts,msg,changed=>{
+   send.textContent=changed?'ส่งแก้ไข':'บันทึกผลตรวจ'
+   hint.hidden=changed
+   // A revision always goes back for review. Keep explicit corrections on the other parts.
+   for(const select of Object.values(parts))select.required=!changed
+ })
+ form.append(revision.panel,hint,send)
  form.onsubmit=async e=>{
- e.preventDefault();const data=Object.fromEntries(new FormData(form))
- if([data.clip,data.cover,data.voice].includes('no')&&!note.value.trim()){msg.textContent='กรุณาระบุจุดที่ต้องแก้';return}
- send.disabled=true
+ e.preventDefault();if(send.disabled)return
+ const data=revision.read()
+ if(!data){msg.scrollIntoView({block:'nearest'});return}
+ for(const key of Object.keys(parts))if(!data[key])data[key]='yes'
+ const enabled=[close,...form.querySelectorAll('select:enabled,button:enabled,textarea:enabled')]
+ enabled.forEach(c=>c.disabled=true)
+ msg.textContent='กำลังบันทึก…'
  try{const r=await mobileRPC('decide',{job:x.job,version:x.version,...data});d.close();notice(r.status==='ผ่าน'?'บันทึกเข้าคลังแล้ว':'เข้าคิวแก้แล้ว · จะส่งกลับให้ตรวจเมื่อเสร็จ');await reload()}
- catch{msg.textContent='บันทึกไม่ได้ กรุณาปิดแล้วตรวจเวอร์ชันล่าสุด';send.disabled=false}
+ catch{msg.textContent='บันทึกไม่ได้ กรุณาปิดแล้วตรวจเวอร์ชันล่าสุด';enabled.forEach(c=>c.disabled=false);msg.scrollIntoView({block:'nearest'})}
  }
  }catch{msg.textContent='เปิดไฟล์ไม่ได้ กรุณาลองใหม่'}
 }

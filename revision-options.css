@@ -1,0 +1,48 @@
+#viewer.editing {
+  width:min(520px,95vw);
+  max-height:94vh;
+  max-height:94dvh;
+  padding:clamp(14px,4vw,24px);
+  overscroll-behavior:contain;
+}
+#viewer.editing #title {font-size:21px;margin:4px 0}
+#viewer.editing #controls>p {margin:0 0 18px;overflow-wrap:anywhere;clear:both}
+#viewer.editing fieldset {padding:0;margin:0;border:none;min-width:0}
+#viewer.editing legend {font-weight:600;font-size:15px;padding:0}
+#viewer.editing .fixParts {margin:9px 0 16px;gap:6px}
+#viewer.editing .fixParts label {
+  margin:0;min-height:46px;flex:auto;justify-content:center;
+  padding:8px 6px;font-size:14px;border:1px solid #465764;
+}
+#viewer.editing .fixParts label:has(:checked) {background:#123f39;color:#8cf7d3;border-color:#51c6a4}
+#viewer.editing .fixParts label:has(:disabled) {cursor:default}
+#viewer.editing .fixParts input {flex:none;width:17px;height:17px}
+#viewer.editing .yes,#review form button {
+  width:100%;min-height:48px;font-size:16px;
+  margin-top:15px;background:#67edbf;color:#092c24;font-weight:700;border-radius:11px;
+}
+#viewer.editing #message {margin:10px 0 0;color:#ffdea6}
+#viewer.editing #message:empty {display:none}
+#review .revisionOptions {
+  background:#19222a;padding:16px;border-radius:14px;margin-top:8px
+}
+dialog .revisionOptions {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:12px;
+  color:#ebf3f7;color-scheme:dark;
+}
+dialog .revisionOptions label {font-size:14px;font-weight:600;margin:0;min-width:0}
+#viewer .revisionOptions :is(select,textarea),#review .revisionOptions :is(select,textarea) {
+  display:block;width:100%;min-width:0;max-width:100%;min-height:46px;
+  margin:5px 0 0;padding:10px;border-radius:10px;border:1px solid #485866;
+  background:#111b23;color:#f4f8fb;font:400 16px/1.5 system-ui,sans-serif;
+  text-overflow:ellipsis;resize:vertical
+}
+dialog .revisionOptions textarea::placeholder {color:#a8bbc7}
+#viewer .revisionOptions select.changed,#review .revisionOptions select.changed {color:#8cf7d3;border-color:#51c6a4}
+dialog .revisionOptions :focus-visible {outline:2px solid #67edbf;outline-offset:2px}
+.revisionSummary {font-size:14px;line-height:1.55;color:#9df1d7;overflow-wrap:anywhere}
+.revisionSummary:empty {display:none}
+@media(min-width:480px) {
+  dialog .revisionOptions {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .revisionOptions label:first-child,.revisionOptions label:last-child,.revisionSummary {grid-column:1/-1}
+}
