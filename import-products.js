@@ -11,7 +11,7 @@ el('excel').onchange=async function(){
  const s=document.createElement('script');s.src='xlsx.full.min.js';s.onload=ok;s.onerror=fail;document.head.append(s)
  })
  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellHTML:false,cellFormula:false})
- const seen=new Set(rows.map(productLink)),links=[]
+ const seen=new Set(rows.filter(r=>!cancelledProduct(r.id)).map(productLink)),links=[]
  let duplicates=0,ignored=0
  for(const sheet of wb.SheetNames){
  const ws=wb.Sheets[sheet]

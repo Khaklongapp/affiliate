@@ -8,30 +8,31 @@ const productOptions={
  speaker:{label:'เสียงพากย์',options:voices,control:el('voiceBtn'),fallback:'khunkung'}
 }
 let producingBatch=false
-function inheritedLabel(pref){return '↳ '+pref.options[pref.value]}
+function inheritedLabel(pref){return '↳ '+pref.defaults[pref.value]}
 function optionTitle(select,pref){
- return select.value?pref.options[select.value]:'ตามค่าเริ่มต้น · '+pref.options[pref.value]
+ return select.value?pref.options[select.value]:'ตามค่าเริ่มต้น · '+pref.defaults[pref.value]
 }
 function chooseDefault(key,value){
  const pref=productOptions[key]
- if(producingBatch||!Object.hasOwn(pref.options,value))return
+ if(producingBatch||!Object.hasOwn(pref.defaults,value))return
  pref.value=value
  try{localStorage.setItem(pref.storage,value)}catch{}
- if(key==='speaker')el('voiceName').textContent=pref.options[value]
+ if(key==='speaker')el('voiceName').textContent=pref.defaults[value]
  for(const select of el('list').querySelectorAll('select.'+key)){
   select.options[0].textContent=inheritedLabel(pref)
   select.title=optionTitle(select,pref)
  }
 }
 for(const [key,pref] of Object.entries(productOptions)){
+ pref.defaults=window.GVStyles.defaults[key]
  pref.storage='gv-'+key+'-'+teamUser.id
  pref.value=pref.fallback
  try{
   const value=localStorage.getItem(pref.storage)
-  if(Object.hasOwn(pref.options,value))pref.value=value
+  if(Object.hasOwn(pref.defaults,value))pref.value=value
  }catch{}
- if(key==='speaker'){el('voiceName').textContent=pref.options[pref.value];continue}
- for(const [value,label] of Object.entries(pref.options))pref.control.add(new Option(label,value))
+ if(key==='speaker'){el('voiceName').textContent=pref.defaults[pref.value];continue}
+ for(const [value,label] of Object.entries(pref.defaults))pref.control.add(new Option(label,value))
  pref.control.value=pref.value
  pref.control.onchange=()=>chooseDefault(key,pref.control.value)
 }
@@ -84,7 +85,7 @@ async function loadPreviews(){
 el('voiceBtn').onclick=()=>{
  const dlg=el('voicePicker'),box=el('voiceChoices')
  box.replaceChildren()
- for(const [id,label] of Object.entries(voices)){
+ for(const [id,label] of Object.entries(productOptions.speaker.defaults)){
  const b=document.createElement('button')
  const active=productOptions.speaker.value===id
  b.type='button';b.textContent=(active?'✓  ':'')+label
@@ -93,6 +94,7 @@ el('voiceBtn').onclick=()=>{
  chooseDefault('speaker',id);dlg.close()
  }
  const listen=document.createElement('button'),row=document.createElement('div')
+ if(id==='random'){row.append(b);box.append(row);continue}
  listen.type='button';listen.textContent='▶ ฟังเสียง';listen.disabled=true
  listen.setAttribute('aria-label','ฟังเสียง '+label)
  listen.setAttribute('aria-pressed','false')
@@ -157,14 +159,21 @@ function check(row){
  if(!productChannel(productLink(row)))return 'รอลิงก์ TikTok/Shopee'
  if(!row.image)return 'พร้อมผลิต'
  if(row.width<480||row.height<480)return 'รูปเล็ก · ตรวจซ้ำ';
- if(rows.some(x=>x!==row&&x.hash===row.hash))return 'รูปซ้ำ · ตรวจซ้ำ';
+ if(rows.some(x=>x!==row&&!cancelledProduct(x.id)&&x.hash===row.hash))return 'รูปซ้ำ · ตรวจซ้ำ';
  return 'พร้อมผลิต'
 }
+function linkLocked(row){
+ const job=states.get(row.id)
+ if(starting.has(row.id)||row.status)return true
+ if(!job)return false
+ return job.state!=='failed'||!!(row.reviewJob||row.clip||Number(row.version)>0||row.archive||row.rendering)
+}
 function refresh(){
- let ready=0;
+ let ready=0,active=0;
  rows.forEach((row,i)=>{
+  if(!cancelledProduct(row.id))active++;
   const cells=el('list').rows[i].cells;
-  cells[1].firstChild.readOnly=starting.has(row.id)||!!row.status||states.has(row.id)&&states.get(row.id).state!=='failed'
+  cells[1].firstChild.readOnly=linkLocked(row)
   const locked=cells[1].firstChild.readOnly
   const choices=locked?productSelections(row,states.get(row.id)):null
   for(const select of cells[2].querySelectorAll('select')){
@@ -181,18 +190,26 @@ function refresh(){
   cells[6].textContent=status;
   cells[6].className=status==='พร้อมผลิต'?'ready':'';
   const first=cells[7].firstChild
-  first.disabled=starting.has(row.id)
-  first.textContent=first.disabled?'กำลังส่ง…':row.status==='ต้องแก้'?'เปิดงานใหม่':row.status==='ผ่าน'||row.status==='รอตรวจ'?'ตรวจงาน':statusFor(states.get(row.id))
+  first.disabled=starting.has(row.id)||cancelledProduct(row.id)
+  first.textContent=starting.has(row.id)?'กำลังส่ง…':row.status==='ต้องแก้'?'เปิดงานใหม่':row.status==='ผ่าน'||row.status==='รอตรวจ'?'ตรวจงาน':statusFor(states.get(row.id))
  });
- el('count').textContent=ready+' พร้อมผลิต / '+rows.length+' แถว';
+ el('count').textContent=ready+' พร้อมผลิต / '+active+' แถว';
 }
 function update(row,key,value){
+ if(cancelledProduct(row.id))return row
  if(key==='link'){
- if(starting.has(row.id)||row.status||states.has(row.id)&&states.get(row.id).state!=='failed')return
+ if(linkLocked(row))return row
+ if(states.get(row.id)?.state==='failed'&&value!==productLink(row).trim()){
+  // Leave the original (including its image) attached to the failed ID.
+  const i=rows.indexOf(row),{speaker,clipStyle,voiceStyle}=row
+  rows.push(row)
+  row=rows[i]={id:crypto.randomUUID(),number:rows.length,version:0,revision:0,speaker,clipStyle,voiceStyle,localReplacement:true}
+ }
  const k=productChannel(value)
  Object.assign(row,{sourceChannel:k,tiktok:k==='tiktok'?value:'',shopee:k==='shopee'?value:'',showcase:!!k})
  }
  row[key]=value
+ return row
 }
 async function picture(row,file,cell){
  if(!file)return;
@@ -219,17 +236,27 @@ function render(){
    input.value=field==='link'?productLink(row):row[field]||'';
    if(field==='link')input.placeholder='วางลิงก์สินค้า'
    input.setAttribute('aria-label',['ลิงก์ TikTok/Shopee','ชื่อสินค้า','สี / รุ่น','หมายเหตุ'][j]+' แถว '+row.number);
-   input.oninput=()=>{update(row,field,input.value.trim());save(row);refresh()};
-   input.onkeydown=e=>{if(e.key==='Enter')el('list').rows[i+1]?.cells[j+1].querySelector('input').focus()};
+   input.oninput=()=>{
+    const changed=update(row,field,input.value.trim())
+    save(changed)
+    if(changed===row){refresh();return}
+    const caret=input.selectionStart
+    render()
+    const next=el('list').rows[i].cells[1].firstChild
+    next.value=input.value;next.focus();next.setSelectionRange(caret,caret)
+   };
+   input.onkeydown=e=>{if(e.key==='Enter')Array.from(el('list').rows).find((tr,k)=>k>i&&!tr.hidden)?.cells[j+1].querySelector('input').focus()};
    input.onpaste=e=>{
     const text=e.clipboardData.getData('text/plain').trimEnd();
     if(!/[\n\t]/.test(text))return;
     e.preventDefault();
     const lines=text.split(/\r?\n/);
-    if(lines.length+i>rows.length)add(lines.length+i-rows.length);
+    const targets=rows.slice(i).filter(r=>!cancelledProduct(r.id))
+    if(lines.length>targets.length){const end=rows.length;add(lines.length-targets.length);targets.push(...rows.slice(end))}
     lines.forEach((line,k)=>{
-     line.split('\t').forEach((v,n)=>{if(fields[j+n])update(rows[i+k],fields[j+n],v.trim())});
-     save(rows[i+k]);
+     let target=targets[k]
+     line.split('\t').forEach((v,n)=>{if(fields[j+n])target=update(target,fields[j+n],v.trim())});
+     save(target);
     });
     render();
    };
@@ -370,7 +397,7 @@ el('batch').onclick=async function(){
  refresh()
  try{
  await pull()
- const seen=new Set(rows.filter(r=>states.has(r.id)||r.status).map(productLink))
+ const seen=new Set(rows.filter(r=>!cancelledProduct(r.id)&&(states.has(r.id)||r.status)).map(productLink))
  const selected=rows.filter((r,i)=>{
  if(el('list').rows[i].hidden||!productChannel(productLink(r))||seen.has(productLink(r))||states.has(r.id)||r.status)return false
  seen.add(productLink(r));return true

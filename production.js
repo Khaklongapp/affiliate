@@ -1,6 +1,8 @@
 const prodRPC=(op,payload={})=>teamRPC(op,payload,undefined,'production')
 const states=new Map(),starting=new Set()
+const cancelledProduct=id=>states.get(id)?.state==='cancelled'
 function statusFor(job){
+ if(job?.state==='cancelled')return 'ยกเลิกแล้ว'
  if(job?.state?.startsWith('fix_'))return ({fix_queue:'เข้าคิวแก้แล้ว',fix_prep:'กำลังเตรียมแก้',fix_ready:'รอสร้างคลิปใหม่',fix_edit:'รอรวมงานแก้',fix_render:'กำลังรวมงานแก้',fix_check:'ตรวจงานแก้บนคอม'})[job.state]||'กำลังแก้'
  if(job?.state==='voicing')return 'กำลังพากย์ด้วย VoxCPM2'
  if(job?.state==='voice_check')return 'ตรวจบทและเสียงบนคอม'
@@ -22,7 +24,7 @@ async function asPhoto(file){
 }
 async function startJob(row,draft=false){
  const job=states.get(row.id),msg=el('productionInfo')
- if(job?.state?.startsWith('fix_')){msg.textContent=statusFor(job);return}
+ if(cancelledProduct(row.id)||job?.state?.startsWith('fix_')){msg.textContent=statusFor(job);return}
  if(row.status==='รอตรวจ'||row.status==='ผ่าน'||(job?.state==='review'&&row.status!=='ต้องแก้')){location.href='/clips.html';return}
  if(starting.has(row.id))return
  const channel=productChannel(productLink(row))
@@ -30,15 +32,15 @@ async function startJob(row,draft=false){
  if(job&&!['failed','review'].includes(job.state)&&job.capture!=='failed'&&!(row.image&&!job.photo&&job.state==='waiting')){msg.textContent=statusFor(job);return}
  if(job?.state?.startsWith('meta')){msg.textContent=statusFor(job);return}
  if(job?.state==='running'){msg.textContent='งานนี้กำลังผลิตอยู่';return}
- starting.add(row.id);refresh()
+ starting.add(row.id)
  try{
  const data=Object.fromEntries(['id','number',...fields,'coverName','coverFeature','coverPlace','showcase'].map(k=>[k,row[k]]))
- const selection=productSelections(row,job&&job.state!=='failed'?job:null)
+ const selection=window.GVStyles.resolve(productSelections(row,job&&job.state!=='failed'?job:null))
+ Object.assign(row,selection);save(row);refresh()
  Object.assign(data,selection,{tiktok:row.tiktok||'',shopee:row.shopee||'',showcase:true,sourceChannel:channel})
  const auto=!data.name||!row.image
  if(auto)data.name='กำลังดึงข้อมูล '+(channel==='shopee'?'Shopee':'TikTok')
  const j=await prodRPC('start',{data,photo:auto?null:await asPhoto(row.image)})
- Object.assign(row,selection);save(row)
  states.set(row.id,j)
  msg.textContent='แถว '+row.number+' · '+statusFor(j)+(!j.photo&&!j.capture?' · รอค้นหา':'')+(!j.guide?' · งานจะเริ่มเมื่อ Admin อัปโหลด Skill':'')
  }catch(err){msg.textContent='เปิดงานไม่ได้ · '+err.message}finally{starting.delete(row.id);refresh()}
@@ -47,16 +49,11 @@ async function pull(){
  const list=await prodRPC('list')
  if(location.pathname!=='/mobile.html'&&window.gVTableReady){for(const r of rows){const j=list.find(x=>x.product===r.id);if(j&&el('productionInfo').textContent.startsWith('แถว '+r.number+' · '))el('productionInfo').textContent='แถว '+r.number+' · '+statusFor(j)+(j.capture==='failed'?' หรือแนบรูปเอง':'')}}
  states.clear();list.forEach(j=>states.set(j.product,j))
- if(location.pathname==='/mobile.html'){
- for(const n of document.querySelectorAll('[data-fix]')){const j=states.get(n.dataset.fix);if(j)n.textContent='รุ่น '+j.seq+' · '+statusFor(j)}
- for(const btn of document.querySelectorAll('[data-launch]'))btn.textContent=statusFor(states.get(btn.dataset.launch))
- return
- }
- if(!window.gVTableReady)return
+ if(location.pathname==='/mobile.html'||!window.gVTableReady)return
  let dirty=false
  for(const row of rows){
- if(!row.tiktok)continue
- const item=list.find(j=>j.draftLink===row.tiktok&&(j.variant||'')===(row.variant||''))
+ if(!row.tiktok||cancelledProduct(row.id)||row.localReplacement&&!states.has(row.id))continue
+ const item=list.find(j=>j.state!=='cancelled'&&j.draftLink===row.tiktok&&(j.variant||'')===(row.variant||''))
  if(!item)continue
  if(item.product!==row.id){
  if(states.has(row.id)||rows.some(r=>r.id===item.product))continue
@@ -86,8 +83,10 @@ async function pull(){
 }
 if(location.pathname==='/mobile.html'){
  window.launchProduct=(item,parent)=>{
+ if(cancelledProduct(item.data.id))return
  const button=document.createElement('button');button.dataset.launch=item.data.id;button.textContent=statusFor(states.get(item.data.id))
  button.onclick=async()=>{
+ if(cancelledProduct(item.data.id))return
  const j=states.get(item.data.id)
  if(j&&j.state!=='failed'&&j.state!=='review'&&j.capture!=='failed'){document.getElementById('notice').textContent=statusFor(j);return}
  if(j?.state?.startsWith('meta')){document.getElementById('notice').textContent=statusFor(j);return}
@@ -99,9 +98,10 @@ if(location.pathname==='/mobile.html'){
  }
  parent.append(button)
  }
+}else{
+ pull().catch(()=>{})
+ setInterval(()=>{if(!document.hidden)pull().catch(()=>{})},12000)
 }
-pull().catch(()=>{})
-setInterval(()=>{if(!document.hidden)pull().catch(()=>{})},12000)
 
 
 

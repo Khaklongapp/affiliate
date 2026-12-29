@@ -27,7 +27,7 @@ function pump(){
 const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);queue.push([e.target,e.target.item])}pump()},{rootMargin:'280px'})
 const when=x=>x.changed?new Date(x.changed).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''
 const drafts=new Map(),photos=new Map(),sending=new Set()
-const stages={queued:'เข้าคิวแล้ว',local:'รอเชื่อมมือถือ',android:'รอเปิดแอป',preparing:'กำลังเตรียม',submitted:'ส่งแล้ว รอยืนยัน',submitting:'กำลังส่ง ห้ามกดซ้ำ',posted:'โพสต์แล้ว',check:'ตรวจมือถือก่อนลองใหม่',resolution:'ความละเอียดไม่พอ',replaced:'ใช้เวอร์ชันใหม่'}
+const stages={daily_wait:'รอโควตาโพสต์รอบถัดไป',queued:'เข้าคิวแล้ว',local:'รอเชื่อมมือถือ',android:'รอเปิดแอป',preparing:'กำลังเตรียม',submitted:'ส่งแล้ว รอยืนยัน',submitting:'กำลังส่ง ห้ามกดซ้ำ',posted:'โพสต์แล้ว',check:'ตรวจมือถือก่อนลองใหม่',resolution:'ความละเอียดไม่พอ',replaced:'ใช้เวอร์ชันใหม่'}
 const photoObserver=new IntersectionObserver(entries=>{
  for(const e of entries)if(e.isIntersecting){photoObserver.unobserve(e.target);loadPhoto(e.target)}
 },{rootMargin:'160px'})
@@ -253,7 +253,7 @@ async function reload(){
  for(const x of reviews)x.old=Number(map.get(x.data.id)?.version)>x.version
  all=reviews.filter(x=>x.state==='approved'||(['pending','revise'].includes(x.state)&&(!map.has(x.data.id)||+map.get(x.data.id).version===x.version)))
  for(const j of jobs){
- if(j.state==='review'||all.some(x=>x.data.id===j.product&&x.state==='revise'))continue
+ if(j.state==='cancelled'||j.state==='review'||all.some(x=>x.data.id===j.product&&x.state==='revise'))continue
  const data=map.get(j.product);if(!data)continue
  all.push({data,creator:data.ownerId,creator_label:data.by,job:j.id,version:j.seq,state:'running',stage:/check|failed/.test(j.state)?'ต้องตรวจในตาราง':j.state==='meta_ready'?'รอ Meta AI':j.state==='waiting'?'รอข้อมูลสินค้า':j.state==='voicing'?'กำลังพากย์':'กำลังผลิตคลิป'})
  }

@@ -3,6 +3,7 @@
 
 <link rel="manifest" href="/app.webmanifest"><title>KhaKlong · สตูดิโอสินค้า</title>
 <link rel="stylesheet" href="styles.css?v=styles1">
+<link rel="stylesheet" href="daily-limits.css?v=daily1912">
 <body class="locked products"><header><strong><i>▶</i> KhaKlong</strong><span>สตูดิโอคลิปสินค้า</span><small id="saved">บันทึกในเบราว์เซอร์เครื่องนี้</small></header>
 <main><div id="station"></div>
 <section id="products" aria-labelledby="productTitle">
@@ -20,6 +21,24 @@
   <label>แนวการพากย์<select id="defaultVoiceStyle"></select></label>
   <div class="voice-field"><span id="voiceLabel">เสียงพากย์</span><button type="button" id="voiceBtn" aria-haspopup="dialog" aria-labelledby="voiceLabel voiceBtn" aria-controls="voicePicker"><span id="voiceName">คุณคุง</span><span>▶ ฟังเสียง</span></button></div>
  </div>
+ <form id="dailyLimits" hidden aria-labelledby="dailyTitle">
+  <div class="daily-heading">
+   <h2 id="dailyTitle">โควตาโพสต์ต่อวัน</h2>
+   <p>นับรวมงานที่กำลังส่ง · เริ่มใหม่ 00:00 น. เวลาไทย</p>
+  </div>
+  <div class="daily-channel">
+   <label for="dailyTiktok">TikTok</label>
+   <select id="dailyTiktok" name="tiktok" aria-describedby="dailyTiktokCount" disabled></select>
+   <span id="dailyTiktokCount">กำลังโหลด…</span>
+  </div>
+  <div class="daily-channel">
+   <label for="dailyShopee">Shopee</label>
+   <select id="dailyShopee" name="shopee" aria-describedby="dailyShopeeCount" disabled></select>
+   <span id="dailyShopeeCount">กำลังโหลด…</span>
+  </div>
+  <button type="submit" disabled>บันทึกโควตา</button>
+  <div class="daily-note"><span role="status"></span><button type="button" hidden>ลองโหลดอีกครั้ง</button></div>
+ </form>
  <dialog id="voicePicker" aria-labelledby="voiceTitle"><form method="dialog">
   <h2 id="voiceTitle">เลือกเสียงพากย์</h2><p>ใช้กับงานใหม่และแถวที่ยังไม่ได้เลือกเสียงเอง</p>
   <div id="voiceChoices"></div><button value="cancel" class="manual">ยกเลิก</button>
@@ -52,7 +71,7 @@
 <label>เสียงพากย์เพิ่มเติม<input type="file" id="voice" accept="audio/*"></label>
 <button id="render">รวมคลิปและส่งตรวจ</button><p id="render-info" role="status"></p></form></dialog>
 <dialog id="view"><button onclick="this.parentNode.close()">ปิด</button><img id="full" alt="รูปสินค้า"></dialog>
-</main><script src="product-url.js?v=styles1"></script><script src="team.js?v=styles1"></script></body></html>
+</main><script src="product-url.js?v=styles1"></script><script src="team.js?v=daily1912"></script></body></html>
 
 
 

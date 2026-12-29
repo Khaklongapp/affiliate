@@ -7,7 +7,8 @@ if(session)sessionStorage.gvsession=session
 const localKey=location.hash.match(/^#pair=([a-f0-9]{48})$/)
 if(localKey){sessionStorage.station=localKey[1];history.replaceState(null,'','/')}
 async function request(op,payload={},credential=session,mobile=false){
- const res=await fetch(mobile==='asus'?api.replace('gv_team','gv_asus'):mobile==='early'?api.replace('gv_team','gv_early'):mobile==='production'?api.replace('gv_team','gv_production'):mobile?api.replace('gv_team','gv_mobile'):api,{method:'POST',headers:{apikey:'sb_publishable_s_7d-CsObtAr6gTuRuTnog_aR2h1IlB','Content-Type':'application/json'},body:JSON.stringify({op,payload,credential}),cache:'no-store'})
+ const route=mobile==='daily'?'gv_daily':mobile==='asus'?'gv_asus':mobile==='early'?'gv_early':mobile==='production'?'gv_production':mobile?'gv_mobile':'gv_team'
+ const res=await fetch(api.replace('gv_team',route),{method:'POST',headers:{apikey:'sb_publishable_s_7d-CsObtAr6gTuRuTnog_aR2h1IlB','Content-Type':'application/json'},body:JSON.stringify({op,payload,credential}),cache:'no-store'})
  const data=await res.json()
  if(!res.ok){
  if(data.message==='denied'&&op!=='login'){forget();location.reload()}
@@ -148,8 +149,9 @@ async function start(){
  h.append(button('จัดการพนักงาน',manage))
  }
  h.append(button('ออกจากระบบ',async()=>{forget();sessionStorage.removeItem('station');try{await request('logout')}finally{location.reload()}}))
- for(const path of (location.pathname==='/clips.html'?['clip-styles','media','revision-options','bulk-approve','clips']:location.pathname==='/skills.html'?['skills']:location.pathname==='/mobile.html'?['clip-styles','notify','media','production','revision-options','bulk-approve','mobile']:['clip-styles','notify','media','production','app','import-products','merge','station','workspace','review-sync'])){
- await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v=styles1';s.onload=resolve;s.onerror=reject;document.body.append(s)})
+ for(const path of (location.pathname==='/clips.html'?['clip-styles','media','revision-options','bulk-approve','clips']:location.pathname==='/skills.html'?['skills']:location.pathname==='/mobile.html'?['clip-styles','notify','media','production','revision-options','bulk-approve','mobile']:['clip-styles','notify','media','production','app','daily-limits','import-products','merge','station','workspace','review-sync'])){
+ const version=['clip-styles','production','app','daily-limits','import-products','workspace','mobile','clips'].includes(path)?'daily1912':'styles1'
+ await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v='+version;s.onload=resolve;s.onerror=reject;document.body.append(s)})
  }
  gate.remove();document.body.classList.remove('locked')
  setInterval(async()=>{try{const now=await request('me');if(now.level!==me.level)location.reload()}catch{document.body.classList.add('locked');location.reload()}},60000)
