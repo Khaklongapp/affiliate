@@ -220,7 +220,7 @@ function draw(force=false){
  approvals.render(rows,tab==='pending',JSON.stringify([person.value,search.value]))
  const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x),x.delivery,x.tiktok_check,x.post_urls,x.link_ok,x.data.tiktok,x.data.shopee,x.old,x.data.name,x.data.coverName,x.data.coverFeature,x.data.sourceTitle,x.data.targetPlatform]))
  if(!force&&sig===stamp)return
- const previews=table.querySelectorAll('.caption-preview')
+ const previews=(list?table:grid).querySelectorAll('.caption-preview')
  const expanded=new Set([...previews].filter(p=>p.open).map(p=>p.dataset.job))
  if(!force&&list&&(sending.size||(document.activeElement?.tagName==='INPUT'&&table.contains(document.activeElement)))){
   // A focused link field postpones rebuilding the table, but delivery may have advanced.
@@ -249,6 +249,10 @@ function draw(force=false){
  }else{const status=el('b',tabs[x.state]);status.className=x.state;art.append(status)}
  const title=el('h3',name(x));title.title=x.data.name
  info.append(title,el('small',[x.creator_label,x.version?'v'+x.version:'',when(x)].filter(Boolean).join(' · ')))
+ if(canReview&&x.state==='pending'){
+  const preview=window.gvCaptionPreview?.(x)
+  if(preview){info.append(preview);preview.open=expanded.has(x.job)}
+ }
  if(x.parts?.clip){art.onclick=()=>open(x);const play=btn('▶ ดูคลิป',art.onclick);actions.append(play);labels.set(coverKey(x),play)}
 
  if(x.verdict?.note)info.append(el('p',x.verdict.note))

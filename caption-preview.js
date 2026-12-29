@@ -11,7 +11,7 @@
   return JSON.stringify([x.state,x.old,x.data,x.delivery,x.post_urls])
  }
  window.gvCaptionPreview=x=>{
-  if(!x||x.state!=='approved'||x.old||typeof window.gvCaption!=='function')return null
+  if(!x||!['pending','approved'].includes(x.state)||x.old||typeof window.gvCaption!=='function')return null
   const channels=Object.keys(labels).filter(k=>eligible(x,k))
   if(!channels.length)return null
   const details=document.createElement('details'),summary=document.createElement('summary')

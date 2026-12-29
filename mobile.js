@@ -55,7 +55,7 @@ async function reload(){
  const [reviews,products,loaded]=await Promise.all([mobileRPC('queue'),canReview?teamRPC('list').catch(()=>[]):[],pull().then(()=>true,()=>false)])
  items=reviews
  const versions=new Map(products.map(p=>[p.id,Number(p.version)]))
- for(const x of items)if(x.state==='approved')x.old=versions.get(x.data.id)!==Number(x.version)
+ for(const x of items)if(['pending','approved'].includes(x.state))x.old=versions.get(x.data.id)!==Number(x.version)
  const preview=el('review').querySelector('.caption-preview')
  if(preview)preview.refreshCaption(items.find(x=>x.job===preview.dataset.job))
  productionFresh=loaded
