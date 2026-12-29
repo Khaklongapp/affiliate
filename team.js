@@ -150,7 +150,7 @@ async function start(){
  }
  h.append(button('ออกจากระบบ',async()=>{forget();sessionStorage.removeItem('station');try{await request('logout')}finally{location.reload()}}))
  for(const path of (location.pathname==='/clips.html'?['clip-styles','media','revision-options','bulk-approve','clips']:location.pathname==='/skills.html'?['skills']:location.pathname==='/mobile.html'?['clip-styles','notify','media','production','revision-options','bulk-approve','mobile']:['clip-styles','notify','media','production','app','daily-limits','import-products','merge','station','workspace','review-sync'])){
- const version=['clip-styles','production','app','daily-limits','import-products','workspace','mobile','clips'].includes(path)?'daily1912':'styles1'
+ const version=['mobile','clips'].includes(path)?'ttretry1':['clip-styles','production','app','daily-limits','import-products','workspace'].includes(path)?'daily1912':'styles1'
  await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'.js?v='+version;s.onload=resolve;s.onerror=reject;document.body.append(s)})
  }
  gate.remove();document.body.classList.remove('locked')

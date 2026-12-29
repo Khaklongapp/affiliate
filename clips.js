@@ -77,9 +77,13 @@ async function galleryView(x,img){
  }catch{if(id===token)$('message').textContent='โหลดรูปเพิ่มเติมไม่ได้ กรุณาเปิดใหม่'}
 }
 const checkReason=(x,k)=>k==='tiktok'&&x.delivery?.tiktok==='check'&&x.tiktok_check
+const retiredTikTok=x=>x.delivery?.tiktok==='link_retired'
+const showInPosts=x=>!retiredTikTok(x)||x.data.shopee||x.delivery?.shopee||x.post_urls?.shopee
+stages.link_retry='ลิงก์ไม่ผ่านครั้งแรก · รอลองครั้งที่ 2'
 function platformStatus(tr,x){
  const cell=tr.insertCell();cell.className='tracking'
  for(const k of ['shopee','tiktok']){
+ if(k==='tiktok'&&retiredTikTok(x))continue
  const state=x.delivery?.[k]
  const title=k==='shopee'?'Shopee':'TikTok'
  const text=checkReason(x,k)||({posted:'โพสต์สำเร็จ',preparing:'กำลังโพสต์',submitting:'กำลังโพสต์ · รอยืนยัน',submitted:'ส่งแล้ว · รอตรวจผล',android:'กำลังเตรียมโพสต์'})[state]||stages[state]||'ยังไม่ได้สั่งโพสต์'
@@ -100,13 +104,14 @@ function libraryRow(x){
  img.item=x;img.alt='โหลดรูป';img.className='productPic';pic.append(img);photoObserver.observe(img)
  img.onclick=()=>galleryView(x,img)
  const title=tr.insertCell();title.append(el('div',name(x)),btn('▶ ดูคลิป',()=>open(x)))
+ if(tab==='list'&&retiredTikTok(x))title.append(el('small','TikTok · หยุดอัปโหลดหลังตรวจลิงก์ไม่ผ่าน 2 ครั้ง'))
  tr.insertCell().textContent=x.data.name
  tr.insertCell().textContent=x.creator_label||'—'
  tr.insertCell().textContent=when(x)
  const links=tr.insertCell(),actions=tr.insertCell(),status=el('small'),input=el('input')
  actions.className='publishButtons'
  if(tab==='posts')platformStatus(tr,x)
- const platforms={tiktok:'TikTok',shopee:'Shopee'}
+ const platforms=retiredTikTok(x)?{shopee:'Shopee'}:{tiktok:'TikTok',shopee:'Shopee'}
  const missing=Object.keys(platforms).filter(k=>!x.data[k])
  const locked=k=>!canReview||x.old||x.data.coverSeconds!==0.5||(x.data.targetPlatform&&x.data.targetPlatform!==k)||(x.delivery?.[k]&&x.delivery[k]!=='check')
  for(const [k,label] of Object.entries(platforms)){
@@ -130,7 +135,7 @@ function libraryRow(x){
  links.append(status)
  async function send(k,only){
  if(sending.has(x.job))return
- if(!k||locked(k)||(only&&!missing.includes(k))){status.textContent='กรุณาใส่ลิงก์สินค้าในช่องทางที่ขาด';return}
+ if(!Object.hasOwn(platforms,k)||locked(k)||(only&&!missing.includes(k))){status.textContent='กรุณาใส่ลิงก์สินค้าในช่องทางที่ขาด';return}
  const link=only?input.value.trim():x.data[k]
  if(!only&&!confirm('โพสต์สาธารณะและปักตะกร้า '+platforms[k]+'?\n'+name(x)+'\n'+link))return
  sending.add(x.job);status.textContent='กำลังบันทึก…'
@@ -209,7 +214,7 @@ function draw(force=false){
  for(const k in tabs){buttons[k].textContent=tabs[k]+(['list','posts'].includes(k)?'':'  '+filtered.filter(x=>x.state===k).length);buttons[k].classList.toggle('active',tab===k)}
  const list=tab==='list'||tab==='posts'
  $('trackingTitle').hidden=tab!=='posts'
- const rows=filtered.filter(x=>x.state===(list?'approved':tab)&&[x.creator_label,name(x),x.data.name,x.data.tiktok,x.data.shopee].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
+ const rows=filtered.filter(x=>x.state===(list?'approved':tab)&&(tab!=='posts'||showInPosts(x))&&[x.creator_label,name(x),x.data.name,retiredTikTok(x)?'':x.data.tiktok,x.data.shopee].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
  approvals.render(rows,tab==='pending',JSON.stringify([person.value,search.value]))
  const sig=JSON.stringify(rows.map(x=>[x.job,x.state,x.changed,x.stage,x.creator_label,name(x),x.delivery,x.tiktok_check,x.post_urls,x.link_ok,x.data.tiktok,x.data.shopee,x.old]))
  if(!force&&sig===stamp)return

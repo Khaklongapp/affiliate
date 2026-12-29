@@ -6,8 +6,10 @@ let productionLoaded=false,productionFresh=false
 function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
 function showChannels(parent,x,links=false){
  const labels={daily_wait:'รอโควตาโพสต์รอบถัดไป',replaced:'เปลี่ยนเป็นเวอร์ชันใหม่',queued:'เข้าคิว',local:'รอเชื่อมมือถือ',android:'พักการโพสต์',preparing:'กำลังใส่ตะกร้าและตรวจคลิป',submitting:'กำลังส่ง · ตรวจผลก่อนลองใหม่',submitted:'ส่งแล้ว · รอตรวจผล',posted:'โพสต์แล้ว',resolution:'ตรวจความละเอียด',check:'ตรวจสอบในแอป',cover_choice:'รอเลือกรูปปก'}
+ labels.link_retry='ลิงก์ไม่ผ่านครั้งแรก · รอลองครั้งที่ 2'
  for(const channel of ['tiktok','shopee']){
  const state=x.delivery[channel];if(!state)continue
+ if(channel==='tiktok'&&state==='link_retired')continue
  const line=node('p',(channel==='tiktok'?'TikTok':'Shopee')+' · '+((channel==='tiktok'&&state==='check'&&x.tiktok_check)||labels[state]||'รอตรวจสอบ'))
  line.style.color=state==='posted'?'#007958':'#865100'
  if(links&&x.post_urls?.[channel]){
@@ -68,7 +70,9 @@ async function openJob(x){
  d.onclose=()=>{urls.forEach(URL.revokeObjectURL);d.replaceChildren()}
  d.replaceChildren(close,node('h2',x.data.name||'ตรวจงาน'),node('p',[x.data.variant,x.data.brief,x.verdict?.note].filter(Boolean).join(' · ')))
  if(x.data.targetPlatform==='shopee')d.append(node('strong','ตรวจเฉพาะ Shopee · TikTok โพสต์แล้ว'))
- for(const [key,title] of [['tiktok','TikTok'],['shopee','Shopee']]){try{const u=new URL(x.data[key]);if(u.protocol==='https:'&&/(^|\.)(tiktok\.com|shopee\.co\.th)$/.test(u.hostname)){const a=node('a','ตรวจตะกร้า '+title+' '+(key==='shopee'?x.data.offerName||'':''));a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.style.display='block';d.append(a)}}catch{}}
+ for(const [key,title] of [['tiktok','TikTok'],['shopee','Shopee']]){
+ if(key==='tiktok'&&x.delivery?.tiktok==='link_retired')continue
+ try{const u=new URL(x.data[key]);if(u.protocol==='https:'&&/(^|\.)(tiktok\.com|shopee\.co\.th)$/.test(u.hostname)){const a=node('a','ตรวจตะกร้า '+title+' '+(key==='shopee'?x.data.offerName||'':''));a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.style.display='block';d.append(a)}}catch{}}
  d.showModal()
  if(x.delivery)showChannels(d,x,true)
  if(Object.values(x.delivery||{}).includes('android')){const loc=node('p','ตำแหน่งไฟล์ในมือถือ · Movies/GadgetVideo/'+x.job);loc.style.overflowWrap='anywhere';d.append(loc)}
